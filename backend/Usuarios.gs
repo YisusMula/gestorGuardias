@@ -47,7 +47,7 @@ function validarDatosUsuario_(ctx, datos, existente) {
   var apellidos = texto_(datos.apellidos, 'apellidos', 100, false);
   var categoria = texto_(datos.categoria, 'categoría', 40, true);
   if (categorias_().indexOf(categoria) < 0) throw errorApp_('DATOS', 'Categoría no válida.');
-  var rol = texto_(datos.rol || 'usuario', 'rol', 10, true);
+  var rol = texto_(datos.rol || (existente ? existente.rol : 'usuario'), 'rol', 10, true);
   if (APP.ROLES.indexOf(rol) < 0) throw errorApp_('DATOS', 'Rol no válido.');
 
   if (ctx.usuario.rol !== 'sa' && rol !== 'usuario') throw errorApp_('PERMISO', 'Solo el superadministrador puede asignar roles de administración.');
@@ -85,7 +85,8 @@ function accionUsuariosActualizar_(ctx, datos) {
   if (ctx.usuario.rol !== 'sa' && u.rol !== 'usuario') throw errorApp_('PERMISO', 'No puedes modificar cuentas de administración.');
 
   var v = validarDatosUsuario_(ctx, datos, u);
-  var activo = datos.activo === undefined ? u.activo === '1' : booleano_(datos.activo);
+  if (datos.activo !== undefined && typeof datos.activo !== 'boolean') throw errorApp_('DATOS', 'Valor no válido para "activo".');
+  var activo = datos.activo === undefined ? u.activo === '1' : datos.activo;
   if (u.id === ctx.usuario.id) {
     if (v.rol !== u.rol) throw errorApp_('PERMISO', 'No puedes cambiar tu propio rol.');
     if (!activo) throw errorApp_('PERMISO', 'No puedes desactivar tu propia cuenta.');
@@ -102,7 +103,10 @@ function accionUsuariosActualizar_(ctx, datos) {
   u.actualizado = new Date().toISOString();
   t.actualizar(u);
 
-  if (!activo || antes.email !== u.email) revocarSesiones_(u.id, null);
+  if (!activo || antes.email !== u.email) {
+    revocarSesiones_(u.id, null);
+    revocarEnlaces_(u.id);
+  }
   if (!activo || cambioCategoria) anularCambiosDeUsuario_(u.id, ctx.usuario.id);
   auditar_(ctx.usuario.id, 'usuario_actualizado', { id: u.id, antes: antes, despues: { email: u.email, rol: u.rol, categoria: u.categoria, activo: u.activo } });
   return usuarioParaAdmin_(u);

@@ -36,6 +36,11 @@ function escaparCelda_(v) {
   return s;
 }
 
+/** Si Sheets conservara el apóstrofo de escape en celdas de texto, se elimina al leer. */
+function desescaparCelda_(s) {
+  return /^'[=+\-@]/.test(s) ? s.substring(1) : s;
+}
+
 function tabla_(nombre) {
   var cabecera = APP.HOJAS[nombre];
   if (!cabecera) throw new Error('Tabla desconocida: ' + nombre);
@@ -51,7 +56,7 @@ function tabla_(nombre) {
         var o = { _fila: i + 2 };
         var vacia = true;
         for (var c = 0; c < cabecera.length; c++) {
-          o[cabecera[c]] = aTexto_(valores[i][c]);
+          o[cabecera[c]] = desescaparCelda_(aTexto_(valores[i][c]));
           if (o[cabecera[c]] !== '') vacia = false;
         }
         if (!vacia) filas.push(o);

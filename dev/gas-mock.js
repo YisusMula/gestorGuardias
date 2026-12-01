@@ -117,7 +117,8 @@ function crearEntorno(opciones = {}) {
       computeDigest: (alg, valor) => aBytesConSigno(crypto.createHash(alg).update(String(valor), 'utf8').digest()),
       computeHmacSha256Signature: (valor, clave) =>
         aBytesConSigno(crypto.createHmac('sha256', String(clave)).update(String(valor), 'utf8').digest()),
-      formatDate
+      formatDate,
+      sleep: () => {}
     },
     CacheService: {
       getScriptCache: () => ({

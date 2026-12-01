@@ -196,6 +196,9 @@ function accionCambiosResolver_(ctx, datos) {
   var yo = ctx.usuario;
   var c = cargarCambio_(datos);
   if (c.estado !== APP.ESTADOS_CAMBIO.PENDIENTE_ADMIN) throw errorApp_('ESTADO', 'Esta propuesta no está pendiente de aprobación.');
+  if (c.solicitanteId === yo.id || c.destinatarioId === yo.id) {
+    throw errorApp_('PERMISO', 'No puedes resolver un cambio en el que participas. Debe hacerlo otra persona de administración.');
+  }
   var aprueba = booleano_(datos.aprobar);
   var comentario = texto_(datos.comentario, 'comentario', 300, false);
 

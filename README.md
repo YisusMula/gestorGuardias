@@ -188,6 +188,8 @@ Abre la propuesta recibida y pulsa **Aceptar** o **Rechazar**.
 
 Ve a **Cambios**, revisa las propuestas aceptadas por los compañeros y pulsa **Aprobar** o **Rechazar**. Al aprobar, la guardia pasa a la persona indicada.
 
+Nadie puede aprobar un cambio en el que participa: si quien propone es de administración, lo aprueba otra persona de administración o el superadministrador.
+
 ### Crear guardias (administración)
 
 1. Ve al **Calendario** y pulsa sobre el día.
@@ -204,7 +206,9 @@ Resumen de las medidas de seguridad (detalle en `openspec/project.md`):
 
 - **Contraseñas**: nunca viajan ni se guardan en texto claro. El navegador las transforma con PBKDF2-SHA256 (150 000 iteraciones) y el servidor guarda un HMAC con la clave PEPPER. Mínimo 10 caracteres.
 - **Sesiones con caducidad**: la sesión caduca a los 14 días sin uso (30 como máximo). Al cerrar sesión o desactivar a una persona, sus sesiones se revocan.
-- **Protección contra intentos repetidos**: tras 5 intentos fallidos, el acceso de ese usuario se bloquea 15 minutos. Las recuperaciones están limitadas a 3 correos por hora.
+- **Protección contra intentos repetidos**: tras 5 intentos fallidos (sumando correo y número de colegiado), el acceso de esa cuenta se bloquea 15 minutos. Las recuperaciones están limitadas a 3 correos por hora y persona, y las peticiones anónimas a 120 por minuto en total.
+- **Cambios de cuenta**: si se cambia el correo de una persona o se desactiva, se cierran sus sesiones y se anulan sus enlaces pendientes.
+- **Protección anti-iframe**: la web se niega a funcionar dentro de otra página (*clickjacking*).
 - **Sin revelar cuentas**: el inicio de sesión y la recuperación dan mensajes genéricos, así que nadie puede averiguar qué personas tienen cuenta.
 - **Enlaces de un solo uso**: los enlaces de recuperación caducan a los 60 minutos y las invitaciones a las 72 horas. Solo se guarda su huella (hash).
 - **Mínima exposición de datos**: cada persona solo ve sus guardias y los nombres de sus compañeros de categoría. Nunca ve el correo ni el número de colegiado de los demás.
@@ -235,6 +239,8 @@ Resumen de las medidas de seguridad (detalle en `openspec/project.md`):
   - Google Workspace: unos **1 500** correos al día.
 - **Velocidad**: cada operación tarda aproximadamente **1–2 segundos**.
 - **Tamaño**: está pensada para **decenas de usuarios** (30–50 profesionales).
+- **Ataques de denegación de servicio**: un tercero que conozca la URL de la API puede bloquear temporalmente el acceso de una persona (5 intentos fallidos) o gastar la cuota de correos con solicitudes de recuperación. Es un límite asumido de la solución gratuita; la auditoría permite detectarlo.
+- **Cerrar sesión sin conexión**: borra los datos del dispositivo, pero la sesión del servidor sigue válida hasta que caduque. Si pierdes el móvil, cambia tu contraseña: eso cierra todas tus sesiones.
 
 ---
 

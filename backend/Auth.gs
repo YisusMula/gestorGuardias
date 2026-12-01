@@ -140,6 +140,14 @@ function revocarSesiones_(userId, exceptoTokenHash) {
   if (quedan.length !== todas.length) t.reescribir(quedan);
 }
 
+/** Invalida los enlaces de recuperación/invitación pendientes de un usuario. */
+function revocarEnlaces_(userId) {
+  var tt = tabla_('Tokens');
+  var todos = tt.todas();
+  var quedan = todos.filter(function (t) { return t.userId !== userId; });
+  if (quedan.length !== todos.length) tt.reescribir(quedan);
+}
+
 function limpiarCaducados_() {
   var ahora = Date.now();
   var ts = tabla_('Sesiones');
@@ -196,19 +204,27 @@ function accionLogin_(datos) {
   if (!ident) throw errorApp_('CREDENCIALES', MSG_CREDENCIALES_);
 
   var claveIntentos = 'login:' + sha256Hex_(ident);
-  if (contador_(claveIntentos) >= APP.MAX_INTENTOS_LOGIN) {
+  var usuario = buscarUsuarioPorIdentificador_(ident);
+  // El contador por usuario impide sumar intentos alternando correo y nº de colegiado
+  var claveUsuario = usuario ? 'loginu:' + usuario.id : null;
+  if (contador_(claveIntentos) >= APP.MAX_INTENTOS_LOGIN ||
+    (claveUsuario && contador_(claveUsuario) >= APP.MAX_INTENTOS_LOGIN)) {
     throw errorApp_('BLOQUEADO', 'Demasiados intentos. Espera 15 minutos antes de volver a intentarlo.');
   }
 
-  var usuario = buscarUsuarioPorIdentificador_(ident);
   var correcta = comprobarPassword_(usuario, derivado);
   if (!usuario || !correcta || usuario.activo !== '1') {
     incrementar_(claveIntentos, APP.BLOQUEO_LOGIN_S);
-    auditar_(usuario ? usuario.id : '', 'login_fallido', { identificador: ident.indexOf('@') >= 0 ? ident : 'colegiado' });
+    if (claveUsuario) {
+      incrementar_(claveUsuario, APP.BLOQUEO_LOGIN_S);
+      // Solo se auditan fallos sobre cuentas existentes y con un tope global (evita vaciar la auditoría con ataques masivos)
+      if (incrementar_('auditfallos', 300) <= 30) auditar_(usuario.id, 'login_fallido', null);
+    }
     throw errorApp_('CREDENCIALES', MSG_CREDENCIALES_);
   }
 
   CacheService.getScriptCache().remove(claveIntentos);
+  CacheService.getScriptCache().remove(claveUsuario);
   if (tabla_('Sesiones').todas().length > 100 || tabla_('Tokens').todas().length > 50) limpiarCaducados_();
   var token = crearSesion_(usuario);
   usuario.ultimoAcceso = new Date().toISOString();
@@ -243,6 +259,9 @@ function accionSolicitarRecuperacion_(datos) {
       '<p>El enlace caduca en ' + (tipo === 'invitacion' ? '72 horas' : '60 minutos') + ' y solo puede usarse una vez.</p>' +
       '<p>Si no lo has solicitado tú, ignora este mensaje: tu contraseña no cambiará.</p>');
     auditar_(usuario.id, 'recuperacion_solicitada', null);
+  } else {
+    // Retardo similar al envío de un correo para no revelar si la cuenta existe
+    Utilities.sleep(700 + Math.floor(Math.random() * 900));
   }
   return { mensaje: MSG_RECUPERACION_ };
 }
@@ -264,6 +283,7 @@ function accionRestablecer_(datos) {
   revocarSesiones_(usuario.id, null);
   CacheService.getScriptCache().remove('login:' + sha256Hex_(usuario.email));
   if (usuario.colegiado) CacheService.getScriptCache().remove('login:' + sha256Hex_(usuario.colegiado));
+  CacheService.getScriptCache().remove('loginu:' + usuario.id);
   auditar_(usuario.id, registro.tipo === 'invitacion' ? 'cuenta_activada' : 'password_restablecida', null);
   return { mensaje: 'Contraseña guardada. Ya puedes iniciar sesión.' };
 }

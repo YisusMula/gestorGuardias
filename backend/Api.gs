@@ -77,6 +77,10 @@ function procesarPeticion_(cuerpo) {
     }
     var ruta = rutas_()[peticion.accion];
 
+    if (ruta.acceso === 'publico' && peticion.accion !== 'config.publica') {
+      // Frena inundaciones anónimas antes de ocupar el bloqueo global
+      if (incrementar_('publicas', 60) > 120) throw errorApp_('OCUPADO', 'Demasiadas peticiones. Inténtalo de nuevo en un minuto.');
+    }
     lock = LockService.getScriptLock();
     if (!lock.tryLock(25000)) throw errorApp_('OCUPADO', 'El servidor está ocupado. Inténtalo de nuevo en unos segundos.');
 
