@@ -1,0 +1,12 @@
+{
+  "name": "gestor-guardias",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gestor de guardias para centros de salud (PWA + Google Apps Script + Google Sheets)",
+  "scripts": {
+    "dev": "node dev/server.js",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node --test e2e/*.test.js"
+  },
+  "license": "MIT"
+}
