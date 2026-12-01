@@ -183,7 +183,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 // Protección contra clickjacking: GitHub Pages no permite enviar cabeceras anti-iframe.
-if (window.top !== window.self) {
+if (window.top !== window.self && typeof window.ggBackendDemo !== 'function') {
   raiz.replaceChildren(h('p', { class: 'noscript', text: 'Por seguridad, esta aplicación no puede abrirse dentro de otra página.' }));
 } else {
   arrancar();

@@ -96,6 +96,7 @@ test('flujo completo de intercambio: propuesta, aceptación y aprobación', asyn
   await dialogo.getByRole('button', { name: 'Enviar propuesta' }).click();
   await p1.getByText('Propuesta enviada').waitFor();
   await p1.getByText('Esperando al compañero').first().waitFor();
+  assert.ok(!/\bnull\b|undefined/.test(await p1.locator('main').innerText()), 'no se muestran null/undefined');
   const correoCompanero = (await correos()).find((c) => c.to === 'medico2@demo.es');
   assert.ok(correoCompanero, 'se notifica al compañero');
   await p1.context().close();

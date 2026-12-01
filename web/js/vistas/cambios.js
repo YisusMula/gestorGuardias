@@ -40,7 +40,7 @@ export async function render(cont, ctx) {
     const usados = new Set([...paraMi, ...paraAprobar, ...mios].map((c) => c.id));
     const historial = cambios.filter((c) => !usados.has(c.id));
 
-    zona.replaceChildren(
+    zona.replaceChildren(...[
       seccion('Esperan tu respuesta', paraMi, 'No tienes propuestas pendientes de responder.', (c) => [
         { texto: 'Rechazar', clase: 'boton boton-secundario', fn: () => responder(c, false) },
         { texto: 'Aceptar', clase: 'boton', fn: () => responder(c, true) }]),
@@ -49,7 +49,7 @@ export async function render(cont, ctx) {
         { texto: 'Aprobar', clase: 'boton', fn: () => resolver(c, true) }]) : null,
       seccion('Mis propuestas en curso', mios, 'No tienes propuestas en curso.', (c) => [
         { texto: 'Cancelar propuesta', clase: 'boton boton-peligro-suave', fn: () => cancelar(c) }]),
-      seccion(admin ? 'Historial' : 'Historial', historial.slice(0, 50), 'Sin movimientos todavía.', null, true));
+      seccion('Historial', historial.slice(0, 50), 'Sin movimientos todavía.', null, true)].filter(Boolean));
   }
 
   function seccion(titulo, lista, vacio, acciones, plegada) {
@@ -124,9 +124,9 @@ function tarjetaCambio(c, yo, acciones) {
       h('span', { class: 'etiqueta ' + est.clase, text: est.texto })),
     h('h3', { text: titulo }),
     h('div', { class: 'guardias-cambio' },
-      tarjetaGuardia(c.guardiaOrigen, `Guardia de ${c.solicitante.id === yo.id ? 'tu propuesta' : c.solicitante.nombre}`),
+      tarjetaGuardia(c.guardiaOrigen, c.solicitante.id === yo.id ? 'Tu guardia' : `Guardia de ${c.solicitante.nombre}`),
       c.tipo === 'intercambio' ? [h('span', { class: 'flecha', 'aria-hidden': 'true', text: '⇄' }),
-        tarjetaGuardia(c.guardiaDestino, `Guardia de ${c.destinatario.id === yo.id ? 'ti' : c.destinatario.nombre}`)] : null),
+        tarjetaGuardia(c.guardiaDestino, c.destinatario.id === yo.id ? 'Tu guardia' : `Guardia de ${c.destinatario.nombre}`)] : null),
     c.motivo ? h('p', { class: 'motivo' }, h('strong', { text: 'Motivo: ' }), c.motivo) : null,
     c.comentario ? h('p', { class: 'motivo' }, h('strong', { text: 'Comentario: ' }), c.comentario) : null,
     h('p', { class: 'texto-suave pequeno', text: `Propuesto el ${fechaHoraDeIso(c.creado)}${c.resueltoEn ? ` · Resuelto el ${fechaHoraDeIso(c.resueltoEn)}` : ''}${c.resueltoPor ? ` por ${c.resueltoPor}` : ''}` }),

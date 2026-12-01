@@ -266,6 +266,10 @@ El proyecto sigue una metodología **spec-driven**: los requisitos de cada funci
 
 ---
 
+### Demo sin servidor
+
+`npm run demo` genera en `demo-build/` una versión autónoma: la web más el backend real ejecutándose en el navegador con datos de ejemplo, que se reinician al recargar. Incluye un panel «Demo» para entrar como cualquier usuario y ver los correos enviados. Sirve para enseñar la aplicación; nunca la uses con datos reales.
+
 ## Configuración
 
 La hoja de cálculo tiene estas pestañas principales:

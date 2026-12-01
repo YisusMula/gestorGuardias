@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node dev/server.js",
     "test": "node --test tests/*.test.js",
-    "test:e2e": "node --test e2e/*.test.js"
+    "test:e2e": "node --test e2e/*.test.js",
+    "demo": "node dev/construir-demo.js"
   },
   "license": "MIT"
 }

@@ -71,6 +71,9 @@ export async function llamar(accion, datos = {}) {
   const cuerpo = JSON.stringify({ accion, datos, token: token || undefined });
   const claveCache = (sesion.usuario?.id || '') + '|' + accion + '|' + JSON.stringify(datos);
   let respuesta;
+  if (typeof window.ggBackendDemo === 'function') { // solo en la demo publicada (dev/demo)
+    return procesar(JSON.parse(await window.ggBackendDemo(cuerpo)), accion, token, claveCache);
+  }
   try {
     const r = await fetch(urlApi(), {
       method: 'POST',
@@ -93,6 +96,10 @@ export async function llamar(accion, datos = {}) {
       ? 'No se ha podido contactar con el servidor. Inténtalo de nuevo.'
       : 'Sin conexión a internet.');
   }
+  return procesar(respuesta, accion, token, claveCache);
+}
+
+function procesar(respuesta, accion, token, claveCache) {
   if (!respuesta || typeof respuesta !== 'object') throw new ErrorApi('RED', 'Respuesta no válida del servidor.');
   if (!respuesta.ok) {
     const err = respuesta.error || {};

@@ -1,0 +1,35 @@
+/* Panel flotante del modo demostración */
+.demo-boton {
+  position: fixed; z-index: 200; right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: #0f172a; color: #fff; font: 600 .9rem system-ui, sans-serif;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .25); cursor: pointer;
+}
+.demo-boton .insignia { background: #b91c1c; color: #fff; border-radius: 999px; min-width: 20px; padding: 0 6px; font-size: .72rem; line-height: 20px; text-align: center; }
+.demo-panel {
+  position: fixed; z-index: 200; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 620px); overflow-y: auto;
+  padding: 16px; background: #fff; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, .2); font: 14px/1.45 system-ui, sans-serif;
+}
+.demo-panel h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.demo-panel h3 { margin: 14px 0 6px; font-size: .8rem; color: #64748b; font-weight: 650; }
+.demo-panel p { margin: 0; color: #475569; }
+.demo-usuarios { display: grid; gap: 6px; }
+.demo-usuario {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%;
+  padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.demo-usuario:hover, .demo-usuario:focus-visible { border-color: #0f766e; background: #e6f4f2; }
+.demo-usuario small, .demo-correo small { color: #64748b; }
+.demo-lista { display: grid; gap: 8px; }
+.demo-correo { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.demo-correo .boton { justify-self: start; margin-top: 4px; }
+.demo-vacio { font-style: italic; }
+@media (max-width: 720px) {
+  .demo-boton { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .demo-panel { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+}
