@@ -48,6 +48,11 @@ function hora_(v) {
   return v;
 }
 
+/** true si v es una cadena que es clave PROPIA del objeto (evita 'toString', '__proto__'…). */
+function claveDe_(obj, v) {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(obj, v);
+}
+
 function booleano_(v) {
   return v === true || v === 'true' || v === '1' || v === 1;
 }

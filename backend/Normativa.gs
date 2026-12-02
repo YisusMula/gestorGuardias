@@ -56,7 +56,7 @@ function contextoReglas_() {
 }
 
 function tipoPersonal_(u) {
-  return APP.TIPOS_PERSONAL[u.tipoPersonal] ? u.tipoPersonal : 'eap';
+  return claveDe_(APP.TIPOS_PERSONAL, u.tipoPersonal) ? u.tipoPersonal : 'eap';
 }
 
 /** 'festivo' para sábados, domingos y festivos; 'laborable' en otro caso (Cap. II). */
@@ -486,8 +486,8 @@ function accionIncidenciasCrear_(ctx, datos) {
   var g = tabla_('Guardias').buscar('id', id_(datos.guardiaId, 'guardia'));
   if (!g || g.userId !== yo.id) throw errorApp_('PERMISO', 'Solo puedes comunicar incidencias de tus propias guardias.');
   if (g.fin <= ahoraLocal_()) throw errorApp_('DATOS', 'La guardia ya ha terminado.');
-  var causa = String(datos.causa || '');
-  if (!APP.CAUSAS_INCIDENCIA[causa]) throw errorApp_('DATOS', 'Causa no válida.');
+  var causa = datos.causa;
+  if (!claveDe_(APP.CAUSAS_INCIDENCIA, causa)) throw errorApp_('DATOS', 'Causa no válida.');
   var detalle = texto_(datos.detalle, 'observaciones', 300, false);
   var t = tabla_('Incidencias');
   if (t.filtrar(function (i) { return i.guardiaId === g.id && i.estado === 'abierta'; }).length) {

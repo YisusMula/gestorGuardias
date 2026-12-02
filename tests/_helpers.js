@@ -45,9 +45,26 @@ function crear(opts = {}) {
     assert.equal(r.ok, true, 'login falló: ' + JSON.stringify(r));
     return r.datos.token;
   };
-  env.guardia = (email, fecha, tipo, extra) => {
-    return env.ok('sa@demo.es', 'guardias.crear', Object.assign({ userId: env.id(email), fecha, tipoId: env.tipo(tipo).id }, extra || {}));
+  /** Tipo de guardia que corresponde a una fecha: festivo (sábado, domingo o festivo) o laborable. */
+  env.esFestivo = (fecha) => {
+    const d = new Date(fecha + 'T00:00:00Z').getUTCDay();
+    return d === 0 || d === 6 || env.filas('Festivos').some((f) => f.fecha === fecha);
   };
+  env.tipoPara = (fecha) => env.tipo(env.esFestivo(fecha) ? 'Festivo 24 h' : 'Laborable 17 h');
+  /** Crea una guardia como sa. Si no se indica el tipo, se usa el que corresponde a la fecha. */
+  env.guardia = (email, fecha, tipo, extra) => {
+    const t = tipo ? env.tipo(tipo) : env.tipoPara(fecha);
+    return env.ok('sa@demo.es', 'guardias.crear', Object.assign({ userId: env.id(email), fecha, tipoId: t.id }, extra || {}));
+  };
+  /** Fija una clave de la pestaña Config. */
+  env.config = (clave, valor) => {
+    env.contexto.reiniciarCachePeticion_();
+    const cfg = env.contexto.tabla_('Config');
+    const f = cfg.buscar('clave', clave);
+    if (f) { f.valor = String(valor); cfg.actualizar(f); } else cfg.insertar({ clave, valor: String(valor) });
+    env.contexto.reiniciarCachePeticion_();
+  };
+  env.permitirCesiones = () => env.config('PERMITIR_CESIONES', 'si');
   env.guardiaFila = (id) => env.filas('Guardias').find((g) => g.id === id);
   env.cambioFila = (id) => env.filas('Cambios').find((c) => c.id === id);
   env.ultimoCorreo = (para) => [...env.correos].reverse().find((m) => m.to === para);

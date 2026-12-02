@@ -11,7 +11,9 @@ describe('autorización: matriz de permisos', () => {
   test('la clasificación de rutas es la esperada', () => {
     assert.deepEqual(por('publico').sort(), ['auth.login', 'auth.restablecer', 'auth.solicitarRecuperacion', 'config.publica']);
     assert.deepEqual(por('sa').sort(), ['auditoria.listar', 'tipos.eliminar', 'tipos.guardar']);
-    assert.deepEqual(por('admin').sort(), ['cambios.resolver', 'guardias.actualizar', 'guardias.crear', 'guardias.eliminar',
+    assert.deepEqual(por('admin').sort(), ['cambios.resolver', 'festivos.eliminar', 'festivos.guardar', 'festivos.nacionales',
+      'guardias.actualizar', 'guardias.candidatos', 'guardias.crear', 'guardias.eliminar', 'incidencias.resolver',
+      'limites.guardar', 'limites.listar', 'periodos.autocompletar', 'periodos.eliminar', 'periodos.guardar', 'periodos.publicar',
       'usuarios.actualizar', 'usuarios.crear', 'usuarios.listar', 'usuarios.reenviarInvitacion']);
   });
 
@@ -65,9 +67,9 @@ describe('autorización: matriz de permisos', () => {
 describe('exposición de datos', () => {
   const env = crear();
   const R = { desde: '2026-06-01', hasta: '2026-07-31' };
-  const g1 = env.guardia('medico1@demo.es', '2026-06-10', 'Guardia 24 h');
-  const g2 = env.guardia('medico2@demo.es', '2026-06-12', 'Guardia 24 h');
-  const g3 = env.guardia('enfermera1@demo.es', '2026-06-11', 'Día 12 h');
+  const g1 = env.guardia('medico1@demo.es', '2026-06-10');
+  const g2 = env.guardia('medico2@demo.es', '2026-06-12');
+  const g3 = env.guardia('enfermera1@demo.es', '2026-06-11');
 
   test('guardias.listar de un usuario solo devuelve las propias, ignorando filtros userId/categoria', () => {
     const base = env.ok('medico1@demo.es', 'guardias.listar', R);
@@ -92,7 +94,11 @@ describe('exposición de datos', () => {
   test('companeros.listar: solo misma categoría, activos, con las claves id/nombre/categoria', () => {
     const r = env.ok('medico1@demo.es', 'companeros.listar', {});
     const ids = r.map((c) => c.id).sort();
-    assert.deepEqual(ids, ['medico2@demo.es', 'medico3@demo.es', 'sa@demo.es'].map((e) => env.id(e)).sort());
+    const esperados = [...env.filas('Usuarios')].filter((u) => u.activo === '1' && u.categoria === 'Medicina' && u.email !== 'medico1@demo.es').map((u) => u.id).sort();
+    assert.deepEqual(ids, esperados);
+    for (const e of ['medico2@demo.es', 'medico3@demo.es', 'medico4@demo.es', 'medico5@demo.es', 'medico6@demo.es', 'mir1@demo.es', 'sa@demo.es']) {
+      assert.ok(ids.includes(env.id(e)), e);
+    }
     for (const c of r) {
       assert.deepEqual(Object.keys(c).sort(), ['categoria', 'id', 'nombre']);
       assert.equal(c.categoria, 'Medicina');
@@ -127,9 +133,9 @@ describe('exposición de datos', () => {
 
   test('companeros.guardias: no ofrece guardias pasadas ni con cambio pendiente', () => {
     const e = crear();
-    const pasada = e.guardia('medico2@demo.es', '2026-05-20', 'Guardia 24 h');
-    const futura = e.guardia('medico2@demo.es', '2026-06-20', 'Guardia 24 h');
-    const mia = e.guardia('medico1@demo.es', '2026-06-10', 'Guardia 24 h');
+    const pasada = e.guardia('medico2@demo.es', '2026-05-20');
+    const futura = e.guardia('medico2@demo.es', '2026-06-24');
+    const mia = e.guardia('medico1@demo.es', '2026-06-10');
     let r = e.ok('medico1@demo.es', 'companeros.guardias', { userId: e.id('medico2@demo.es') });
     assert.deepEqual(r.map((g) => g.id), [futura.id]);
     assert.ok(!r.some((g) => g.id === pasada.id));
@@ -140,7 +146,8 @@ describe('exposición de datos', () => {
 
   test('cambios.listar: un usuario solo ve propuestas propias o dirigidas a él', () => {
     const e = crear();
-    const a = e.guardia('medico1@demo.es', '2026-06-10', 'Guardia 24 h');
+    e.permitirCesiones();
+    const a = e.guardia('medico1@demo.es', '2026-06-10');
     const c = e.ok('medico1@demo.es', 'cambios.crear', { tipo: 'cesion', guardiaOrigenId: a.id, destinatarioId: e.id('medico2@demo.es') });
     assert.deepEqual(e.ok('medico1@demo.es', 'cambios.listar', {}).map((x) => x.id), [c.id]);
     assert.deepEqual(e.ok('medico2@demo.es', 'cambios.listar', {}).map((x) => x.id), [c.id]);

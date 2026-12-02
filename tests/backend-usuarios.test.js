@@ -16,7 +16,7 @@ describe('usuarios: alta', () => {
     const env = crear();
     env.correos.length = 0;
     const u = env.ok(ADM, 'usuarios.crear', alta({ colegiado: '1234-ab' }));
-    assert.deepEqual(Object.keys(u).sort(), ['activo', 'apellidos', 'categoria', 'colegiado', 'email', 'id', 'nombre', 'pendienteActivar', 'rol', 'ultimoAcceso']);
+    assert.deepEqual(Object.keys(u).sort(), ['activo', 'apellidos', 'categoria', 'centro', 'colegiado', 'email', 'id', 'nombre', 'pendienteActivar', 'rol', 'tipoPersonal', 'ultimoAcceso']);
     assert.equal(u.rol, 'usuario');
     assert.equal(u.colegiado, '1234AB');
     assert.equal(u.pendienteActivar, true);
@@ -87,7 +87,8 @@ describe('usuarios: listado', () => {
   test('usuarios.listar no incluye hash, sal ni tokens', () => {
     const env = crear();
     const r = env.ok(ADM, 'usuarios.listar', {});
-    assert.equal(r.length, 9);
+    assert.equal(r.length, env.filas('Usuarios').length);
+    assert.ok(r.length >= 13);
     const txt = JSON.stringify(r);
     assert.ok(!/pass|tokenHash|Hash|Salt/i.test(txt));
     for (const u of env.filas('Usuarios')) {
@@ -194,9 +195,9 @@ describe('usuarios: edición', () => {
 
   test('desactivar a un usuario con guardias asignadas: no se le pueden asignar más', () => {
     const env = crear();
-    env.guardia(M1, '2026-06-10', 'Guardia 24 h');
+    env.guardia(M1, '2026-06-10');
     env.ok(ADM, 'usuarios.actualizar', edicion(env, M1, { activo: false }));
-    esError(env.as(ADM, 'guardias.crear', { userId: env.id(M1), fecha: '2026-06-20', tipoId: env.tipo('Guardia 24 h').id }), 'DATOS');
+    esError(env.as(ADM, 'guardias.crear', { userId: env.id(M1), fecha: '2026-06-20', tipoId: env.tipo('Festivo 24 h').id }), 'DATOS');
   });
 
   test('id desconocido o malformado', () => {
@@ -221,7 +222,8 @@ describe('usuarios: companeros.listar para administradores', () => {
   test('el admin ve a todo el personal activo salvo él mismo, con claves mínimas', () => {
     const env = crear();
     const r = env.ok(ADM, 'companeros.listar', {});
-    assert.equal(r.length, 8);
+    assert.equal(r.length, env.filas('Usuarios').filter((u) => u.activo === '1').length - 1);
+    assert.ok(r.length >= 12);
     assert.ok(!r.some((c) => c.id === env.id(ADM)));
     for (const c of r) assert.deepEqual(Object.keys(c).sort(), ['categoria', 'id', 'nombre']);
   });

@@ -51,8 +51,8 @@ function validarDatosUsuario_(ctx, datos, existente) {
   var centro = texto_(datos.centro === undefined && existente ? existente.centro : datos.centro, 'centro', 60, false);
   var lista = centros_();
   if (centro && lista.length && lista.indexOf(centro) < 0) throw errorApp_('DATOS', 'Centro no válido.');
-  var tipoPersonal = datos.tipoPersonal === undefined && existente ? tipoPersonal_(existente) : String(datos.tipoPersonal || 'eap');
-  if (!APP.TIPOS_PERSONAL[tipoPersonal]) throw errorApp_('DATOS', 'Tipo de personal no válido.');
+  var tipoPersonal = datos.tipoPersonal === undefined ? (existente ? tipoPersonal_(existente) : 'eap') : datos.tipoPersonal;
+  if (!claveDe_(APP.TIPOS_PERSONAL, tipoPersonal)) throw errorApp_('DATOS', 'Tipo de personal no válido.');
   if (APP.ROLES.indexOf(rol) < 0) throw errorApp_('DATOS', 'Rol no válido.');
 
   if (ctx.usuario.rol !== 'sa' && rol !== 'usuario') throw errorApp_('PERMISO', 'Solo el superadministrador puede asignar roles de administración.');

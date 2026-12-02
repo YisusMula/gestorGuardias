@@ -42,8 +42,9 @@ describe('revisión de seguridad', () => {
 
   test('una persona de administración no puede aprobar un cambio en el que participa', () => {
     const env = crear();
+    env.permitirCesiones();
     // admin (Enfermería) propone a enfermera1
-    const g = env.guardia('admin@demo.es', '2026-06-20', 'Día 12 h');
+    const g = env.guardia('admin@demo.es', '2026-06-20');
     const c = env.ok('admin@demo.es', 'cambios.crear', { tipo: 'cesion', guardiaOrigenId: g.id, destinatarioId: env.id('enfermera1@demo.es') });
     env.ok('enfermera1@demo.es', 'cambios.responder', { id: c.id, aceptar: true });
     esError(env.as('admin@demo.es', 'cambios.resolver', { id: c.id, aprobar: true }), 'PERMISO');
@@ -83,7 +84,7 @@ describe('revisión de seguridad', () => {
 
   test('un apóstrofo de escape conservado por Sheets se elimina al leer', () => {
     const env = crear();
-    const g = env.guardia('medico1@demo.es', '2026-06-20', 'Guardia 24 h', { notas: '=SUMA(1)' });
+    const g = env.guardia('medico1@demo.es', '2026-06-20', null, { notas: '=SUMA(1)' });
     // Simula que la hoja real guardó el apóstrofo literalmente
     const hoja = env.libro.getSheetByName('Guardias');
     const fila = hoja.datos.findIndex((f) => f[0] === g.id);

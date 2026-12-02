@@ -35,7 +35,7 @@ describe('auth: login e identificadores', () => {
 
   test('respuesta de login no contiene datos sensibles y usa lista blanca', () => {
     const r = login(env, 'medico1@demo.es', env.pw);
-    assert.deepEqual(Object.keys(r.datos.usuario).sort(), ['apellidos', 'categoria', 'colegiado', 'email', 'id', 'nombre', 'rol']);
+    assert.deepEqual(Object.keys(r.datos.usuario).sort(), ['apellidos', 'categoria', 'centro', 'colegiado', 'email', 'id', 'nombre', 'rol', 'tipoPersonal']);
   });
 
   test('auth.yo devuelve el usuario de la sesión', () => {
