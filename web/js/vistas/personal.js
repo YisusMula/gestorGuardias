@@ -47,10 +47,12 @@ export async function render(cont, ctx) {
       (!q || `${u.nombre} ${u.apellidos} ${u.email} ${u.colegiado}`.toLowerCase().includes(q)));
     if (!filas.length) { lista.replaceChildren(h('p', { class: 'texto-suave vacio', text: 'No hay resultados.' })); return; }
     lista.replaceChildren(h('table', { class: 'tabla' },
-      h('thead', {}, h('tr', {}, ['Nombre', 'Categoría', 'Correo', 'Colegiado', 'Rol', 'Estado', ''].map((t) => h('th', { scope: 'col', text: t })))),
+      h('thead', {}, h('tr', {}, ['Nombre', 'Categoría', 'Tipo / centro', 'Correo', 'Colegiado', 'Rol', 'Estado', ''].map((t) => h('th', { scope: 'col', text: t })))),
       h('tbody', {}, filas.map((u) => h('tr', { class: u.activo ? '' : 'fila-inactiva' },
         h('td', { 'data-etiqueta': 'Nombre' }, h('strong', { text: `${u.apellidos ? u.apellidos + ', ' : ''}${u.nombre}` })),
         h('td', { 'data-etiqueta': 'Categoría', text: u.categoria }),
+        h('td', { 'data-etiqueta': 'Tipo / centro' }, h('span', { text: (ctx.estado.datos.tiposPersonal || {})[u.tipoPersonal] || u.tipoPersonal }),
+          u.centro ? h('small', { class: 'texto-suave bloque', text: u.centro }) : null),
         h('td', { 'data-etiqueta': 'Correo', class: 'celda-correo', text: u.email }),
         h('td', { 'data-etiqueta': 'Colegiado', text: u.colegiado || '—' }),
         h('td', { 'data-etiqueta': 'Rol', text: ROLES[u.rol] || u.rol }),
@@ -72,12 +74,20 @@ export async function render(cont, ctx) {
     const rolesDisponibles = esSa ? Object.keys(ROLES) : ['usuario'];
     const rol = selector(rolesDisponibles.map((r) => ({ valor: r, texto: ROLES[r] })), u ? u.rol : 'usuario', { disabled: !esSa || (u && u.id === yo.id) });
     const activo = h('input', { type: 'checkbox', checked: u ? u.activo : true, disabled: u && u.id === yo.id });
+    const tiposPersonal = ctx.estado.datos.tiposPersonal || {};
+    const tipoPersonal = selector(Object.entries(tiposPersonal).map(([valor, texto]) => ({ valor, texto })), u ? u.tipoPersonal : 'eap');
+    const centros = ctx.estado.datos.centros || [];
+    const centro = centros.length
+      ? selector([{ valor: '', texto: 'Sin asignar' }, ...centros.map((c) => ({ valor: c, texto: c }))], u ? u.centro : '')
+      : h('input', { type: 'text', maxlength: 60, value: u ? u.centro : '', placeholder: 'Ej.: Centro de Salud …' });
 
     const form = h('form', { class: 'formulario rejilla-formulario', novalidate: true },
       campo('Nombre', nombre), campo('Apellidos', apellidos),
       campo('Correo electrónico', email, 'Se usa para iniciar sesión y recuperar la contraseña.'),
       campo('Nº de colegiado', colegiado, 'Opcional. Permite iniciar sesión con él.'),
       campo('Categoría', categoria), campo('Rol', rol),
+      campo('Tipo de personal', tipoPersonal, 'Determina los límites de horas: EAP 425 h/año (ampliable), contrato de AC 2.297 h/año y 136–210 h/mes, residentes supervisados.'),
+      campo('Centro (EAP / Zona Básica)', centro, 'Se usa para evitar que coincidan de guardia dos profesionales del mismo EAP y categoría.'),
       u ? h('label', { class: 'casilla campo-ancho' }, activo, ' Cuenta activa (si la desactivas, no podrá entrar y se anularán sus cambios pendientes)') : null);
     form.addEventListener('submit', (e) => e.preventDefault());
 
@@ -93,7 +103,7 @@ export async function render(cont, ctx) {
       conCarga(e.currentTarget, async () => {
         const datos = {
           email: email.value, nombre: nombre.value, apellidos: apellidos.value, colegiado: colegiado.value,
-          categoria: categoria.value, rol: rol.value
+          categoria: categoria.value, rol: rol.value, tipoPersonal: tipoPersonal.value, centro: centro.value
         };
         try {
           if (u) {

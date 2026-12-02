@@ -1209,3 +1209,52 @@ dl.detalle dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .calendario-envoltura.fc .fc-list-day-side-text::first-letter { text-transform: uppercase; }
 .calendario-envoltura.fc .fc-list-day-text,
 .calendario-envoltura.fc .fc-list-day-side-text { display: inline-block; }
+
+/* ---------- Normativa de Atención Continuada (Instrucción 1-2027) ---------- */
+.calendario-envoltura.fc .dia-festivo { background: repeating-linear-gradient(135deg, #fff7ed 0 8px, #ffedd5 8px 9px); }
+.calendario-envoltura.fc .dia-festivo .fc-daygrid-day-number { color: #c2410c; font-weight: 700; }
+.calendario-envoltura.fc .evento-provisional { opacity: .62; outline: 1px dashed var(--suave); outline-offset: -1px; }
+.calendario-envoltura.fc .evento-incidencia { box-shadow: inset 3px 0 0 var(--peligro); }
+.calendario-envoltura.fc .fc-daygrid-dot-event.evento-incidencia .fc-event-title { color: var(--peligro); }
+.muestra { display: inline-block; width: 14px; height: 10px; border-radius: 3px; vertical-align: middle; }
+.muestra-festivo { background: repeating-linear-gradient(135deg, #fff7ed 0 3px, #fdba74 3px 4px); border: 1px solid #fdba74; }
+.muestra-provisional { border: 1px dashed var(--suave); background: var(--fondo); }
+.muestra-incidencia { background: var(--peligro-suave); box-shadow: inset 3px 0 0 var(--peligro); }
+
+.barra-progreso { display: block; position: relative; height: 8px; margin: 6px 0; overflow: hidden; background: var(--borde); border-radius: 999px; }
+.barra-progreso > span { display: block; height: 100%; background: var(--primario); border-radius: inherit; }
+.medidor { min-width: 140px; }
+.medidor-texto { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.medidor.alto .barra-progreso > span { background: var(--aviso); }
+.medidor.lleno .barra-progreso > span { background: var(--peligro); }
+.enlace-tarjeta { color: inherit; text-decoration: none; }
+.enlace-tarjeta:hover { border-color: var(--primario); }
+.bloque { display: block; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabla-computo td { vertical-align: middle; }
+
+.aviso-regla { display: block; margin: 0; padding: 10px 12px; border-radius: var(--radio); background: var(--aviso-suave); color: #7c2d12; font-size: .9rem; }
+.lista-candidatos { display: grid; gap: 8px; }
+.candidato { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: var(--radio); }
+.candidato > div { display: grid; gap: 2px; min-width: 0; }
+.candidato.con-aviso { border-color: #fcd34d; }
+.candidato .aviso-regla { padding: 4px 8px; font-size: .8rem; }
+
+.meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.mes { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: var(--radio); font-size: .85rem; }
+.mes strong { font-variant-numeric: tabular-nums; }
+.mes-bajo { background: var(--aviso-suave); border-color: #fcd34d; }
+.mes-alto { background: var(--peligro-suave); border-color: #fca5a5; }
+
+.lista-festivos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lista-festivos li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); }
+.entrada-corta { max-width: 110px; }
+.confirmacion-texto { font-weight: 600; color: var(--ok); }
+.cabecera-seccion .barra-herramientas { margin: 0; }
+@media (max-width: 720px) {
+  .nav-inferior-enlace { min-width: 0; padding: 4px 2px; }
+  .nav-inferior-enlace > span:not(.insignia) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .64rem; }
+}
+.cabecera-seccion select, .cabecera-seccion .barra-herramientas select { width: auto; min-width: 110px; }
+.cabecera-seccion { flex-wrap: wrap; gap: 12px; }

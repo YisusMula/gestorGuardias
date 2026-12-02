@@ -14,7 +14,7 @@ function nombreCompleto_(u) {
 function usuarioPropio_(u) {
   return {
     id: u.id, email: u.email, colegiado: u.colegiado, nombre: u.nombre, apellidos: u.apellidos,
-    categoria: u.categoria, rol: u.rol
+    categoria: u.categoria, rol: u.rol, centro: u.centro, tipoPersonal: tipoPersonal_(u)
   };
 }
 
@@ -22,7 +22,7 @@ function usuarioPropio_(u) {
 function usuarioParaAdmin_(u) {
   return {
     id: u.id, email: u.email, colegiado: u.colegiado, nombre: u.nombre, apellidos: u.apellidos,
-    categoria: u.categoria, rol: u.rol, activo: u.activo === '1',
+    categoria: u.categoria, rol: u.rol, activo: u.activo === '1', centro: u.centro, tipoPersonal: tipoPersonal_(u),
     pendienteActivar: !u.passHash, ultimoAcceso: u.ultimoAcceso
   };
 }
@@ -48,6 +48,11 @@ function validarDatosUsuario_(ctx, datos, existente) {
   var categoria = texto_(datos.categoria, 'categoría', 40, true);
   if (categorias_().indexOf(categoria) < 0) throw errorApp_('DATOS', 'Categoría no válida.');
   var rol = texto_(datos.rol || (existente ? existente.rol : 'usuario'), 'rol', 10, true);
+  var centro = texto_(datos.centro === undefined && existente ? existente.centro : datos.centro, 'centro', 60, false);
+  var lista = centros_();
+  if (centro && lista.length && lista.indexOf(centro) < 0) throw errorApp_('DATOS', 'Centro no válido.');
+  var tipoPersonal = datos.tipoPersonal === undefined && existente ? tipoPersonal_(existente) : String(datos.tipoPersonal || 'eap');
+  if (!APP.TIPOS_PERSONAL[tipoPersonal]) throw errorApp_('DATOS', 'Tipo de personal no válido.');
   if (APP.ROLES.indexOf(rol) < 0) throw errorApp_('DATOS', 'Rol no válido.');
 
   if (ctx.usuario.rol !== 'sa' && rol !== 'usuario') throw errorApp_('PERMISO', 'Solo el superadministrador puede asignar roles de administración.');
@@ -58,7 +63,8 @@ function validarDatosUsuario_(ctx, datos, existente) {
     var otroCol = t.buscar('colegiado', colegiado);
     if (otroCol && (!existente || otroCol.id !== existente.id)) throw errorApp_('DUPLICADO', 'Ya existe una persona con ese número de colegiado.');
   }
-  return { email: email, colegiado: colegiado, nombre: nombre, apellidos: apellidos, categoria: categoria, rol: rol };
+  return { email: email, colegiado: colegiado, nombre: nombre, apellidos: apellidos, categoria: categoria, rol: rol,
+    centro: centro, tipoPersonal: tipoPersonal };
 }
 
 function accionUsuariosCrear_(ctx, datos) {
@@ -68,7 +74,7 @@ function accionUsuariosCrear_(ctx, datos) {
   var u = {
     id: Utilities.getUuid(), email: v.email, colegiado: v.colegiado, nombre: v.nombre, apellidos: v.apellidos,
     categoria: v.categoria, rol: v.rol, activo: '1', passSalt: '', passHash: '',
-    creado: ahora, actualizado: ahora, ultimoAcceso: ''
+    creado: ahora, actualizado: ahora, ultimoAcceso: '', centro: v.centro, tipoPersonal: v.tipoPersonal
   };
   tabla_('Usuarios').insertar(u);
   auditar_(ctx.usuario.id, 'usuario_creado', { id: u.id, email: u.email, rol: u.rol, categoria: u.categoria });
@@ -99,7 +105,7 @@ function accionUsuariosActualizar_(ctx, datos) {
   var cambioCategoria = v.categoria !== u.categoria;
   var antes = { email: u.email, rol: u.rol, categoria: u.categoria, activo: u.activo };
   u.email = v.email; u.colegiado = v.colegiado; u.nombre = v.nombre; u.apellidos = v.apellidos;
-  u.categoria = v.categoria; u.rol = v.rol; u.activo = activo ? '1' : '0';
+  u.categoria = v.categoria; u.rol = v.rol; u.activo = activo ? '1' : '0'; u.centro = v.centro; u.tipoPersonal = v.tipoPersonal;
   u.actualizado = new Date().toISOString();
   t.actualizar(u);
 

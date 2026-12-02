@@ -207,59 +207,77 @@
   exigir(llamar('auth.restablecer', { token: tokenDe('sa@demo.es'), password: PW }));
   var tsa = exigir(llamar('auth.login', { identificador: 'sa@demo.es', password: PW })).token;
 
+  var cfgFila = tabla_('Config').buscar('clave', 'CENTROS');
+  cfgFila.valor = 'Centro de Salud Norte,Centro de Salud Sur';
+  tabla_('Config').actualizar(cfgFila);
+  var N = 'Centro de Salud Norte', S = 'Centro de Salud Sur';
   var PERSONAL = [
-    ['admin@demo.es', 'Ana', 'Admin Ruiz', 'Enfermería', 'admin', '28123456'],
-    ['medico1@demo.es', 'Luis', 'García Pérez', 'Medicina', 'usuario', '280811111'],
-    ['medico2@demo.es', 'Marta', 'López Sanz', 'Medicina', 'usuario', '280822222'],
-    ['medico3@demo.es', 'Jorge', 'Martín Gil', 'Medicina', 'usuario', ''],
-    ['enfermera1@demo.es', 'Lucía', 'Romero Vega', 'Enfermería', 'usuario', '28555555'],
-    ['enfermero2@demo.es', 'Pablo', 'Navarro Cruz', 'Enfermería', 'usuario', ''],
-    ['celador1@demo.es', 'Rosa', 'Díaz Moreno', 'Celador', 'usuario', ''],
-    ['tes1@demo.es', 'Iván', 'Serrano Ortiz', 'TES', 'usuario', '']
+    ['admin@demo.es', 'Ana', 'Admin Ruiz', 'Enfermería', 'admin', '28123456', N, 'eap'],
+    ['medico1@demo.es', 'Luis', 'García Pérez', 'Medicina', 'usuario', '280811111', N, 'eap'],
+    ['medico2@demo.es', 'Marta', 'López Sanz', 'Medicina', 'usuario', '280822222', S, 'eap'],
+    ['medico3@demo.es', 'Jorge', 'Martín Gil', 'Medicina', 'usuario', '', '', 'ac'],
+    ['medico4@demo.es', 'Elena', 'Castro Ruiz', 'Medicina', 'usuario', '280844444', '', 'ac'],
+    ['medico5@demo.es', 'Antonio', 'Pardo Mira', 'Medicina', 'usuario', '280855555', N, 'eap'],
+    ['medico6@demo.es', 'Beatriz', 'Soler Amat', 'Medicina', 'usuario', '280877777', S, 'eap'],
+    ['mir1@demo.es', 'Sergio', 'Vidal Soler', 'Medicina', 'usuario', '280866666', N, 'residente'],
+    ['enfermera1@demo.es', 'Lucía', 'Romero Vega', 'Enfermería', 'usuario', '28555555', N, 'eap'],
+    ['enfermero2@demo.es', 'Pablo', 'Navarro Cruz', 'Enfermería', 'usuario', '', S, 'eap'],
+    ['enfermera3@demo.es', 'Carmen', 'Ibáñez Sala', 'Enfermería', 'usuario', '28777777', '', 'ac'],
+    ['celador1@demo.es', 'Rosa', 'Díaz Moreno', 'Celador', 'usuario', '', '', 'ac'],
+    ['tes1@demo.es', 'Iván', 'Serrano Ortiz', 'TES', 'usuario', '', '', 'ac']
   ];
-  var ids = { 'sa@demo.es': exigir(llamar('auth.yo', {}, tsa)).id };
+  var ids = {};
   PERSONAL.forEach(function (p) {
-    var u = exigir(llamar('usuarios.crear', { email: p[0], nombre: p[1], apellidos: p[2], categoria: p[3], rol: p[4], colegiado: p[5] }, tsa));
+    var u = exigir(llamar('usuarios.crear', { email: p[0], nombre: p[1], apellidos: p[2], categoria: p[3], rol: p[4], colegiado: p[5], centro: p[6], tipoPersonal: p[7] }, tsa));
     ids[p[0]] = u.id;
     exigir(llamar('auth.restablecer', { token: tokenDe(p[0]), password: PW }));
   });
 
-  var tipos = exigir(llamar('config.datos', {}, tsa)).tipos;
-  function tipo(n) { return tipos.filter(function (t) { return t.nombre === n; })[0].id; }
   var hoy = new Date();
-  var inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-  var medicos = ['medico1@demo.es', 'medico2@demo.es', 'medico3@demo.es', 'sa@demo.es'];
-  var enfermeria = ['enfermera1@demo.es', 'enfermero2@demo.es', 'admin@demo.es'];
-  var guardiasDe = {};
-  for (var i = 0; i < 120; i++) {
-    var d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i);
-    var crear = function (email, nombreTipo) {
-      var g = exigir(llamar('guardias.crear', { userId: ids[email], fecha: fecha(d), tipoId: tipo(nombreTipo) }, tsa));
-      (guardiasDe[email] = guardiasDe[email] || []).push(g);
-    };
-    crear(medicos[i % medicos.length], 'Guardia 24 h');
-    if (i % 2 === 0) crear(enfermeria[(i / 2) % enfermeria.length], 'Día 12 h');
-    if (i % 2 === 1) crear(enfermeria[((i - 1) / 2 + 1) % enfermeria.length], 'Noche 12 h');
-    if (i % 3 === 0) crear(i % 2 ? 'celador1@demo.es' : 'tes1@demo.es', 'Noche 12 h');
-  }
+  var anio = hoy.getFullYear(), mes = hoy.getMonth();
+  exigir(llamar('limites.guardar', { userId: ids['medico1@demo.es'], anio: String(anio + 1), horasMax: 600, nota: 'Ampliación solicitada en noviembre' }, tsa));
+  exigir(llamar('limites.guardar', { userId: ids['medico5@demo.es'], anio: String(anio), exento: true, nota: 'Exención por edad' }, tsa));
+  exigir(llamar('limites.guardar', { userId: ids['medico5@demo.es'], anio: String(anio + 1), exento: true, nota: 'Exención por edad' }, tsa));
+  var p1 = exigir(llamar('periodos.guardar', { nombre: 'Cuadrante definitivo', desde: fecha(new Date(anio, mes, 1)), hasta: fecha(new Date(anio, mes + 2, 0)) }, tsa));
+  exigir(llamar('periodos.autocompletar', { id: p1.id, categorias: ['Medicina', 'Enfermería', 'Celador', 'TES'] }, tsa));
+  exigir(llamar('periodos.publicar', { id: p1.id }, tsa));
+  var p2 = exigir(llamar('periodos.guardar', { nombre: 'Propuesta febrero–junio', desde: fecha(new Date(anio, mes + 2, 1)), hasta: fecha(new Date(anio, mes + 4, 0)),
+    fechaLimite: fecha(new Date(anio, mes + 1, 15)) }, tsa));
+  exigir(llamar('periodos.autocompletar', { id: p2.id, categorias: ['Medicina', 'Enfermería'] }, tsa));
 
-  // Propuestas de ejemplo en distintos estados
+  // Ejemplos: permuta pendiente, permuta pendiente de supervisión, incidencia y guardia de residente
   var ahora = Utilities.formatDate(new Date(), 'Europe/Madrid');
-  function futuras(email) { return guardiasDe[email].filter(function (g) { return g.inicio > ahora; }); }
+  var finP1 = fecha(new Date(anio, mes + 2, 0));
   function sesion(email) { return exigir(llamar('auth.login', { identificador: email, password: PW })).token; }
+  function futuras(email, t) {
+    return exigir(llamar('guardias.listar', { desde: fecha(hoy), hasta: finP1 }, t)).filter(function (g) { return g.inicio > ahora && !g.provisional; });
+  }
+  function proponer(de, a, aceptar) {
+    var td = sesion(de);
+    var mias = futuras(de, td);
+    var suyas = exigir(llamar('companeros.guardias', { userId: ids[a] }, td));
+    for (var i = 0; i < mias.length; i++) {
+      for (var j = 0; j < suyas.length; j++) {
+        if (suyas[j].fecha > finP1) continue;
+        var r = llamar('cambios.crear', { tipo: 'intercambio', guardiaOrigenId: mias[i].id, destinatarioId: ids[a], guardiaDestinoId: suyas[j].id, motivo: 'Asuntos familiares' }, td);
+        if (r.ok && !(r.datos.avisos || []).length) {
+          if (aceptar) exigir(llamar('cambios.responder', { id: r.datos.id, aceptar: true }, sesion(a)));
+          return;
+        }
+        if (r.ok) llamar('cambios.cancelar', { id: r.datos.id }, td);
+      }
+    }
+  }
   try {
-    var t2 = sesion('medico2@demo.es');
-    // 1) Marta propone a Luis un intercambio (Luis debe responder)
-    exigir(llamar('cambios.crear', { tipo: 'intercambio', guardiaOrigenId: futuras('medico2@demo.es')[1].id, destinatarioId: ids['medico1@demo.es'], guardiaDestinoId: futuras('medico1@demo.es')[2].id, motivo: 'Congreso de urgencias' }, t2));
-    // 2) Lucía cede una guardia a Pablo, Pablo acepta: pendiente de aprobación
-    var t5 = sesion('enfermera1@demo.es');
-    var c2 = exigir(llamar('cambios.crear', { tipo: 'cesion', guardiaOrigenId: futuras('enfermera1@demo.es')[1].id, destinatarioId: ids['enfermero2@demo.es'], motivo: 'Cita médica' }, t5));
-    exigir(llamar('cambios.responder', { id: c2.id, aceptar: true }, sesion('enfermero2@demo.es')));
-    // 3) Jorge propone a Luis y queda pendiente
-    var t4 = sesion('medico3@demo.es');
-    exigir(llamar('cambios.crear', { tipo: 'cesion', guardiaOrigenId: futuras('medico3@demo.es')[3].id, destinatarioId: ids['medico2@demo.es'], motivo: 'Vacaciones' }, t4));
-    llamar('auth.logout', {}, t2); llamar('auth.logout', {}, t4); llamar('auth.logout', {}, t5);
-  } catch (e) { console.warn('Demo: no se pudieron crear propuestas de ejemplo', e); }
+    proponer('medico2@demo.es', 'medico1@demo.es', false);
+    proponer('enfermero2@demo.es', 'enfermera1@demo.es', true);
+    var tl = sesion('enfermera1@demo.es');
+    var gl = futuras('enfermera1@demo.es', tl).filter(function (g) { return !g.cambioPendiente; });
+    if (gl.length > 1) exigir(llamar('incidencias.crear', { guardiaId: gl[1].id, causa: 'it', detalle: '' }, tl));
+    var gm = exigir(llamar('guardias.listar', { desde: fecha(new Date(anio, mes, hoy.getDate() + 3)), hasta: finP1, categoria: 'Medicina' }, tsa))
+      .filter(function (g) { return g.inicio > ahora; });
+    for (var k = 0; k < gm.length; k += 6) llamar('guardias.crear', { userId: ids['mir1@demo.es'], fecha: gm[k].fecha, tipoId: gm[k].tipoId }, tsa);
+  } catch (e) { console.warn('Demo: no se pudieron crear todos los ejemplos', e); }
   llamar('auth.logout', {}, tsa);
   correos.length = 0;
   try { localStorage.removeItem('gg_token'); localStorage.removeItem('gg_usuario'); localStorage.removeItem('gg_cache'); } catch (e) { /* nada */ }
@@ -273,9 +291,10 @@
 
   // ---------- panel de demostración (usuarios y bandeja de correo) ----------
   var USUARIOS_PANEL = [
-    ['sa@demo.es', 'Superadministrador'], ['admin@demo.es', 'Administración (Enfermería)'],
-    ['medico1@demo.es', 'Médico · colegiado 280811111'], ['medico2@demo.es', 'Médica'],
-    ['enfermera1@demo.es', 'Enfermera'], ['celador1@demo.es', 'Celadora'], ['tes1@demo.es', 'TES']
+    ['admin@demo.es', 'Administración / supervisión (Enfermería)'], ['sa@demo.es', 'Superadministrador (no hace guardias)'],
+    ['medico1@demo.es', 'Médico EAP · ampliación 600 h · colegiado 280811111'], ['medico2@demo.es', 'Médica EAP'],
+    ['medico3@demo.es', 'Médico con contrato de AC'], ['mir1@demo.es', 'Residente MIR'],
+    ['enfermera1@demo.es', 'Enfermera EAP · tiene una incidencia'], ['enfermero2@demo.es', 'Enfermero EAP']
   ];
 
   function el(tag, attrs, hijos) {

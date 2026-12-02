@@ -1,11 +1,12 @@
 // Service worker: guarda la "carcasa" de la aplicación para abrirla sin conexión.
 // Nunca guarda respuestas de la API (datos personales): esas se gestionan en js/api.js.
-const VERSION = 'gg-v1.0.0';
+const VERSION = 'gg-v1.1.0';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/api.js', './js/ui.js', './js/crypto.js', './js/config.js',
   './js/vistas/login.js', './js/vistas/calendario.js', './js/vistas/cambios.js',
   './js/vistas/personal.js', './js/vistas/ajustes.js', './js/vistas/perfil.js',
+  './js/vistas/computo.js', './js/vistas/planificacion.js',
   './vendor/fullcalendar/fullcalendar.min.js', './vendor/fullcalendar/es.min.js',
   './icons/icono.svg', './icons/icono-192.png', './icons/apple-touch-icon.png'
 ];

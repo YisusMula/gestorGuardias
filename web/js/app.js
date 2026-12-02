@@ -7,6 +7,8 @@ import * as vCambios from './vistas/cambios.js';
 import * as vPersonal from './vistas/personal.js';
 import * as vAjustes from './vistas/ajustes.js';
 import * as vPerfil from './vistas/perfil.js';
+import * as vComputo from './vistas/computo.js';
+import * as vPlanificacion from './vistas/planificacion.js';
 
 const raiz = document.getElementById('app');
 
@@ -15,7 +17,9 @@ const RUTAS = {
   '/recuperar': { vista: vLogin.recuperar, publica: true },
   '/restablecer': { vista: vLogin.restablecer, publica: true, siempre: true },
   '/calendario': { vista: vCalendario.render, titulo: 'Calendario', icono: 'calendario' },
-  '/cambios': { vista: vCambios.render, titulo: 'Cambios', icono: 'cambios' },
+  '/cambios': { vista: vCambios.render, titulo: 'Permutas', icono: 'cambios' },
+  '/computo': { vista: vComputo.render, titulo: 'Cómputo', icono: 'reloj' },
+  '/planificacion': { vista: vPlanificacion.render, titulo: 'Planificación', icono: 'planificacion', roles: ['admin', 'sa'] },
   '/personal': { vista: vPersonal.render, titulo: 'Personal', icono: 'personal', roles: ['admin', 'sa'] },
   '/ajustes': { vista: vAjustes.render, titulo: 'Ajustes', icono: 'ajustes', roles: ['sa'] },
   '/perfil': { vista: vPerfil.render, titulo: 'Mi perfil', icono: 'perfil' }
@@ -24,7 +28,7 @@ const RUTAS = {
 export const estado = {
   usuario: null,
   centro: 'Gestor de guardias',
-  datos: { categorias: [], tipos: [] },
+  datos: { categorias: [], tipos: [], festivos: [], periodos: [], centros: [], reglas: {}, tiposPersonal: {}, causasIncidencia: {} },
   pendientes: 0
 };
 
@@ -57,9 +61,11 @@ export async function actualizarPendientes() {
   try {
     const cambios = await llamar('cambios.listar');
     const yo = estado.usuario.id;
+    const incidencias = esAdmin() ? await llamar('incidencias.listar') : [];
     estado.pendientes = cambios.filter((c) =>
       (c.estado === 'pendiente_companero' && c.destinatario.id === yo) ||
-      (c.estado === 'pendiente_admin' && esAdmin())).length;
+      (c.estado === 'pendiente_admin' && esAdmin() && c.solicitante.id !== yo && c.destinatario.id !== yo)).length +
+      incidencias.filter((i) => i.estado === 'abierta').length;
   } catch { /* sin conexión */ }
   document.querySelectorAll('[data-insignia="cambios"]').forEach((el) => {
     el.textContent = estado.pendientes ? String(estado.pendientes) : '';
@@ -78,7 +84,7 @@ export async function cerrarSesion(mensaje) {
   if (token) { try { await llamar('auth.logout'); } catch { /* da igual */ } }
   sesion.borrar();
   estado.usuario = null;
-  estado.datos = { categorias: [], tipos: [] };
+  estado.datos = { categorias: [], tipos: [], festivos: [], periodos: [], centros: [], reglas: {}, tiposPersonal: {}, causasIncidencia: {} };
   if (mensaje) aviso(mensaje, 'info');
   navegar('/login');
 }

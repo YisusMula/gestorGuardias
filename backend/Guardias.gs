@@ -5,7 +5,7 @@
 function tipoParaCliente_(t) {
   return {
     id: t.id, nombre: t.nombre, horaInicio: t.horaInicio, duracionHoras: Number(t.duracionHoras),
-    color: t.color, categorias: t.categorias ? t.categorias.split('|') : [], activo: t.activo === '1'
+    color: t.color, categorias: t.categorias ? t.categorias.split('|') : [], activo: t.activo === '1', dias: diasTipo_(t)
   };
 }
 
@@ -18,17 +18,6 @@ function solapan_(a, b) {
   return a.inicio < b.fin && b.inicio < a.fin;
 }
 
-/** Lanza error si la persona ya tiene una guardia que solape con [inicio, fin). */
-function comprobarSolapamiento_(userId, inicio, fin, ignorarIds) {
-  ignorarIds = ignorarIds || [];
-  var choque = tabla_('Guardias').filtrar(function (g) {
-    return g.userId === userId && ignorarIds.indexOf(g.id) < 0 && solapan_(g, { inicio: inicio, fin: fin });
-  })[0];
-  if (choque) {
-    throw errorApp_('SOLAPAMIENTO', 'Solapamiento con otra guardia de la misma persona (' + formatoLegible_(choque.inicio) + ').');
-  }
-}
-
 function indices_() {
   var usuarios = {}, tipos = {};
   tabla_('Usuarios').todas().forEach(function (u) { usuarios[u.id] = u; });
@@ -36,13 +25,16 @@ function indices_() {
   return { usuarios: usuarios, tipos: tipos };
 }
 
-function guardiaParaCliente_(g, idx, pendientes) {
+function guardiaParaCliente_(g, idx, pendientes, extra) {
   var u = idx.usuarios[g.userId] || { nombre: '(desconocido)', apellidos: '', categoria: '' };
   var t = idx.tipos[g.tipoId] || { nombre: '(tipo eliminado)', color: '#94a3b8' };
   return {
     id: g.id, userId: g.userId, persona: nombreCompleto_(u), categoria: u.categoria,
     tipoId: g.tipoId, tipo: t.nombre, color: t.color, fecha: g.fecha, inicio: g.inicio, fin: g.fin,
-    notas: g.notas, cambioPendiente: !!(pendientes && pendientes[g.id])
+    notas: g.notas, cambioPendiente: !!(pendientes && pendientes[g.id]), excepcion: g.excepcion || '',
+    horas: horasGuardia_(g),
+    provisional: !!(extra && extra.rc && periodoBorrador_(extra.rc, g.fecha)),
+    incidencia: !!(extra && extra.incidencias && extra.incidencias[g.id])
   };
 }
 
@@ -77,12 +69,13 @@ function accionGuardiasListar_(ctx, datos) {
 
   var idx = indices_();
   var pendientes = guardiasConCambioPendiente_();
+  var extra = { rc: { periodos: tabla_('Periodos').todas() }, incidencias: incidenciasAbiertas_() };
   return tabla_('Guardias').filtrar(function (g) {
     if (!(g.inicio < finRango && g.fin > iniRango)) return false;
     if (filtroUsuario && g.userId !== filtroUsuario) return false;
     if (filtroCategoria && (!idx.usuarios[g.userId] || idx.usuarios[g.userId].categoria !== filtroCategoria)) return false;
     return true;
-  }).map(function (g) { return guardiaParaCliente_(g, idx, pendientes); })
+  }).map(function (g) { return guardiaParaCliente_(g, idx, pendientes, extra); })
     .sort(function (a, b) { return a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0; });
 }
 
@@ -95,24 +88,20 @@ function validarGuardia_(datos) {
   if (!u || u.activo !== '1') throw errorApp_('DATOS', 'La persona no existe o está desactivada.');
   var tipo = tabla_('TiposGuardia').buscar('id', tipoId);
   if (!tipo || tipo.activo !== '1') throw errorApp_('DATOS', 'Tipo de guardia no válido.');
-  var cats = tipo.categorias ? tipo.categorias.split('|') : [];
-  if (cats.length && cats.indexOf(u.categoria) < 0) {
-    throw errorApp_('DATOS', 'El tipo "' + tipo.nombre + '" no está disponible para la categoría ' + u.categoria + '.');
-  }
   var h = horario_(fecha, tipo);
   return { userId: userId, fecha: fecha, tipoId: tipoId, notas: notas, inicio: h.inicio, fin: h.fin };
 }
 
 function accionGuardiasCrear_(ctx, datos) {
   var v = validarGuardia_(datos || {});
-  comprobarSolapamiento_(v.userId, v.inicio, v.fin);
+  var excepcion = exigirReglas_(evaluarAsignacion_(contextoReglas_(), v.userId, v), datos, true);
   var ahora = new Date().toISOString();
   var g = {
     id: Utilities.getUuid(), userId: v.userId, fecha: v.fecha, tipoId: v.tipoId, inicio: v.inicio, fin: v.fin,
-    notas: v.notas, creadoPor: ctx.usuario.id, creado: ahora, actualizado: ahora
+    notas: v.notas, creadoPor: ctx.usuario.id, creado: ahora, actualizado: ahora, excepcion: excepcion
   };
   tabla_('Guardias').insertar(g);
-  auditar_(ctx.usuario.id, 'guardia_creada', { id: g.id, userId: g.userId, fecha: g.fecha, tipoId: g.tipoId });
+  auditar_(ctx.usuario.id, 'guardia_creada', { id: g.id, userId: g.userId, fecha: g.fecha, tipoId: g.tipoId, excepcion: excepcion });
   return guardiaParaCliente_(g, indices_(), {});
 }
 
@@ -122,9 +111,12 @@ function accionGuardiasActualizar_(ctx, datos) {
   var g = t.buscar('id', id_(datos.id));
   if (!g) throw errorApp_('NO_ENCONTRADO', 'Guardia no encontrada.');
   var v = validarGuardia_(datos);
-  comprobarSolapamiento_(v.userId, v.inicio, v.fin, [g.id]);
   var antes = { userId: g.userId, fecha: g.fecha, tipoId: g.tipoId };
   var cambiaAsignacion = v.userId !== g.userId || v.fecha !== g.fecha || v.tipoId !== g.tipoId;
+  if (cambiaAsignacion) {
+    var excepcion = exigirReglas_(evaluarAsignacion_(contextoReglas_(), v.userId, v, { ignorar: [g.id] }), datos, true);
+    g.excepcion = excepcion;
+  }
   g.userId = v.userId; g.fecha = v.fecha; g.tipoId = v.tipoId; g.inicio = v.inicio; g.fin = v.fin;
   g.notas = v.notas; g.actualizado = new Date().toISOString();
   t.actualizar(g);
@@ -164,6 +156,7 @@ function accionTiposGuardar_(ctx, datos) {
   var validas = categorias_();
   cats.forEach(function (c) { if (validas.indexOf(c) < 0) throw errorApp_('DATOS', 'Categoría no válida.'); });
   var activo = datos.activo === undefined ? true : booleano_(datos.activo);
+  var dias = datos.dias === 'laborable' || datos.dias === 'festivo' ? datos.dias : 'todos';
 
   var tipo;
   if (datos.id) {
@@ -177,7 +170,7 @@ function accionTiposGuardar_(ctx, datos) {
     tipo = { id: Utilities.getUuid() };
   }
   tipo.nombre = nombre; tipo.horaInicio = horaInicio; tipo.duracionHoras = String(duracion);
-  tipo.color = color.toLowerCase(); tipo.categorias = cats.join('|'); tipo.activo = activo ? '1' : '0';
+  tipo.color = color.toLowerCase(); tipo.categorias = cats.join('|'); tipo.activo = activo ? '1' : '0'; tipo.dias = dias;
   if (tipo._fila) t.actualizar(tipo); else t.insertar(tipo);
   auditar_(ctx.usuario.id, datos.id ? 'tipo_actualizado' : 'tipo_creado', { id: tipo.id, nombre: tipo.nombre });
   return tipoParaCliente_(tipo);
@@ -193,4 +186,10 @@ function accionTiposEliminar_(ctx, datos) {
   t.eliminar(tipo);
   auditar_(ctx.usuario.id, 'tipo_eliminado', { id: tipo.id, nombre: tipo.nombre });
   return { ok: true };
+}
+
+function incidenciasAbiertas_() {
+  var m = {};
+  tabla_('Incidencias').todas().forEach(function (i) { if (i.estado === 'abierta') m[i.guardiaId] = true; });
+  return m;
 }

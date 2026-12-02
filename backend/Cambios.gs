@@ -97,8 +97,8 @@ function accionCambiosCrear_(ctx, datos) {
   if (pendientes[origen.id] || (destino && pendientes[destino.id])) {
     throw errorApp_('DUPLICADO', 'Ya hay una propuesta pendiente para alguna de estas guardias.');
   }
-  if (tipo === 'intercambio') validarResultadoCambio_(tipo, origen, destino);
-  else comprobarCesion_(origen, dest.id);
+  var ev = evaluarCambio_(tipo, origen, destino, dest.id);
+  if (ev.errores.length) throw errorApp_('REGLAS', ev.errores.join(' '));
 
   var c = {
     id: Utilities.getUuid(), tipo: tipo, solicitanteId: yo.id, guardiaOrigenId: origen.id,
@@ -117,18 +117,43 @@ function accionCambiosCrear_(ctx, datos) {
     '</p><p>Entra en la aplicación (apartado <i>Cambios</i>) para aceptarlo o rechazarlo.</p>' +
     botonCorreo_(urlWeb_('#/cambios'), 'Ver propuesta'));
 
-  return cambioParaCliente_(c, indices_(), mapaGuardias_());
+  var resultado = cambioParaCliente_(c, indices_(), mapaGuardias_());
+  resultado.avisos = ev.avisos;
+  return resultado;
 }
 
-/** Comprueba que, tras aplicar el cambio, nadie tendría guardias solapadas. */
-function validarResultadoCambio_(tipo, origen, destino) {
-  var ignorar = [origen.id, destino.id];
-  comprobarSolapamiento_(destino.userId, origen.inicio, origen.fin, ignorar);
-  comprobarSolapamiento_(origen.userId, destino.inicio, destino.fin, ignorar);
-}
-
-function comprobarCesion_(origen, destinatarioId) {
-  comprobarSolapamiento_(destinatarioId, origen.inicio, origen.fin, [origen.id]);
+/**
+ * Reglas de una permuta (Cap. VI) y del resultado para ambas personas (límites, descansos, coincidencias...).
+ * Devuelve { errores, avisos }.
+ */
+function evaluarCambio_(tipo, origen, destino, destinatarioId) {
+  var rc = contextoReglas_();
+  var R = rc.reglas;
+  var res = { errores: [], avisos: [] };
+  var sol = rc.usuarios[origen.userId], dest = rc.usuarios[destinatarioId];
+  if (tipo === 'cesion' && !R.permitirCesiones) {
+    res.errores.push('Según la Instrucción de Atención Continuada, los cambios solo pueden hacerse mediante permuta (intercambio) entre profesionales.');
+  }
+  if (periodoBorrador_(rc, origen.fecha) || (destino && periodoBorrador_(rc, destino.fecha))) {
+    res.errores.push('Las guardias de un cuadrante provisional no se pueden permutar: espera a que se publique el cuadrante definitivo.');
+  }
+  if (sol && dest && (tipoPersonal_(sol) === 'residente') !== (tipoPersonal_(dest) === 'residente')) {
+    res.errores.push('Un residente (MIR/EIR) solo puede permutar con otro residente.');
+  }
+  if (destino && R.permutaMismaDuracion && horasGuardia_(origen) !== horasGuardia_(destino)) {
+    res.errores.push('La permuta no puede alterar el cómputo horario: las dos guardias deben durar lo mismo (' +
+      horasGuardia_(origen) + ' h y ' + horasGuardia_(destino) + ' h).');
+  }
+  var ignorar = [origen.id].concat(destino ? [destino.id] : []);
+  var extrasD = {}, extrasS = {};
+  if (destino) { extrasD[origen.userId] = [destino]; extrasS[destinatarioId] = [origen]; }
+  var evs = [evaluarAsignacion_(rc, destinatarioId, origen, { ignorar: ignorar, extrasDe: extrasD })];
+  if (destino) evs.push(evaluarAsignacion_(rc, origen.userId, destino, { ignorar: ignorar, extrasDe: extrasS }));
+  evs.forEach(function (ev) {
+    ev.errores.forEach(function (e) { if (res.errores.indexOf(e) < 0) res.errores.push(e); });
+    ev.avisos.forEach(function (a) { if (res.avisos.indexOf(a) < 0) res.avisos.push(a); });
+  });
+  return res;
 }
 
 function cargarCambio_(datos) {
@@ -143,7 +168,11 @@ function accionCambiosResponder_(ctx, datos) {
   if (c.destinatarioId !== yo.id) throw errorApp_('PERMISO', 'Esta propuesta no va dirigida a ti.');
   if (c.estado !== APP.ESTADOS_CAMBIO.PENDIENTE_COMPANERO) throw errorApp_('ESTADO', 'Esta propuesta ya no está pendiente de tu respuesta.');
   var acepta = booleano_(datos.aceptar);
-  if (acepta) comprobarVigencia_(c);
+  if (acepta) {
+    var gv = comprobarVigencia_(c);
+    var evr = evaluarCambio_(c.tipo, gv.origen, gv.destino, c.destinatarioId);
+    if (evr.errores.length) throw errorApp_('REGLAS', evr.errores.join(' '));
+  }
   c.estado = acepta ? APP.ESTADOS_CAMBIO.PENDIENTE_ADMIN : APP.ESTADOS_CAMBIO.RECHAZADO_COMPANERO;
   c.respondidoEn = new Date().toISOString();
   tabla_('Cambios').actualizar(c);
@@ -187,8 +216,6 @@ function comprobarVigencia_(c) {
     // Se confirma la anulación aunque se lance el error (la petición no se revierte).
     throw errorApp_('ANULADO', motivo + ' La propuesta se ha anulado.');
   }
-  if (c.tipo === 'intercambio') validarResultadoCambio_('intercambio', origen, destino);
-  else comprobarCesion_(origen, c.destinatarioId);
   return { origen: origen, destino: destino };
 }
 
@@ -204,16 +231,20 @@ function accionCambiosResolver_(ctx, datos) {
 
   if (aprueba) {
     var gs = comprobarVigencia_(c);
+    var excepcion = exigirReglas_(evaluarCambio_(c.tipo, gs.origen, gs.destino, c.destinatarioId), datos, true);
     var tg = tabla_('Guardias');
     var ahoraIso = new Date().toISOString();
     var origen = tg.buscar('id', gs.origen.id);
     origen.userId = c.destinatarioId; origen.actualizado = ahoraIso;
+    if (excepcion) origen.excepcion = excepcion;
     tg.actualizar(origen);
     if (c.tipo === 'intercambio') {
       var destino = tabla_('Guardias').buscar('id', gs.destino.id);
       destino.userId = c.solicitanteId; destino.actualizado = ahoraIso;
+      if (excepcion) destino.excepcion = excepcion;
       tabla_('Guardias').actualizar(destino);
     }
+    if (excepcion) auditar_(yo.id, 'excepcion_autorizada', { cambioId: c.id, motivo: excepcion });
   }
   c = tabla_('Cambios').buscar('id', c.id);
   c.estado = aprueba ? APP.ESTADOS_CAMBIO.APROBADO : APP.ESTADOS_CAMBIO.RECHAZADO;

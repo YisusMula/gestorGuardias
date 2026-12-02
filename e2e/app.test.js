@@ -80,21 +80,37 @@ test('profesional entra con su nº de colegiado y solo ve sus guardias', async (
   await p.context().close();
 });
 
-test('flujo completo de intercambio: propuesta, aceptación y aprobación', async () => {
-  // 1. medico1 propone intercambio a medico2
+test('flujo completo de permuta: propuesta, aceptación y aprobación (Cap. VI)', async () => {
+  // 1. medico1 propone una permuta a medico2 (solo guardias de la misma duración)
   const p1 = await nuevaPagina();
   await entrar(p1, 'medico1@demo.es');
-  await p1.getByRole('link', { name: 'Cambios' }).first().click();
-  await p1.getByRole('button', { name: 'Proponer cambio' }).click();
+  await p1.getByRole('link', { name: 'Permutas' }).first().click();
+  await p1.getByRole('button', { name: 'Proponer permuta' }).click();
   const dialogo = p1.getByRole('dialog');
+  assert.equal(await dialogo.getByText('Cesión').count(), 0, 'las cesiones están desactivadas por defecto');
+  const selMia = dialogo.getByLabel('Tu guardia');
+  const selSuya = dialogo.getByLabel('Guardia de tu compañero que harías tú');
   await dialogo.getByLabel('Compañero/a').selectOption({ label: 'Marta López Sanz' });
-  const opciones = dialogo.getByLabel('Guardia de tu compañero que harías tú').locator('option');
-  await assert.doesNotReject(opciones.nth(1).waitFor({ state: 'attached' }));
-  await dialogo.getByLabel('Guardia de tu compañero que harías tú').selectOption({ index: 1 });
   await dialogo.getByLabel('Motivo').fill('Viaje familiar');
-  await captura(p1, '03-propuesta');
-  await dialogo.getByRole('button', { name: 'Enviar propuesta' }).click();
-  await p1.getByText('Propuesta enviada').waitFor();
+  // Prueba combinaciones hasta encontrar una permuta que cumpla el reglamento (descansos, límites…)
+  let enviada = false;
+  const nMias = await selMia.locator('option').count();
+  for (let i = 0; i < nMias && !enviada; i++) {
+    await selMia.selectOption({ index: i });
+    await p1.waitForTimeout(400);
+    const nSuyas = await selSuya.locator('option').count();
+    for (let j = 1; j < nSuyas && !enviada; j++) {
+      await selSuya.selectOption({ index: j });
+      await dialogo.getByRole('button', { name: 'Enviar propuesta' }).click();
+      const r = await Promise.race([
+        p1.getByText('Propuesta enviada').waitFor().then(() => true),
+        dialogo.locator('.error-formulario').waitFor().then(() => false)
+      ]);
+      if (r) enviada = true;
+      else assert.match(await dialogo.locator('.error-formulario').innerText(), /descanso|máximo|coincide|duración|solapa/i);
+    }
+  }
+  assert.ok(enviada, 'se encontró una permuta válida');
   await p1.getByText('Esperando al compañero').first().waitFor();
   assert.ok(!/\bnull\b|undefined/.test(await p1.locator('main').innerText()), 'no se muestran null/undefined');
   const correoCompanero = (await correos()).find((c) => c.to === 'medico2@demo.es');
@@ -105,26 +121,26 @@ test('flujo completo de intercambio: propuesta, aceptación y aprobación', asyn
   const p2 = await nuevaPagina();
   await entrar(p2, 'medico2@demo.es');
   await p2.locator('[data-insignia="cambios"]').first().waitFor({ state: 'visible' });
-  await p2.getByRole('link', { name: /Cambios/ }).first().click();
+  await p2.getByRole('link', { name: /Permutas/ }).first().click();
   await p2.getByRole('heading', { name: /Esperan tu respuesta/ }).waitFor();
   await p2.getByRole('button', { name: 'Aceptar' }).click();
   await p2.getByRole('dialog').getByRole('button', { name: 'Aceptar' }).click();
-  await p2.getByText('Has aceptado el cambio').waitFor();
+  await p2.getByText('Has aceptado la permuta').waitFor();
   await p2.context().close();
 
   // 3. la administración aprueba
   const p3 = await nuevaPagina();
   await entrar(p3, 'admin@demo.es');
-  await p3.getByRole('link', { name: /Cambios/ }).first().click();
-  await p3.getByRole('heading', { name: /Pendientes de aprobación/ }).waitFor();
+  await p3.getByRole('link', { name: /Permutas/ }).first().click();
+  await p3.getByRole('heading', { name: /Pendientes de supervisión/ }).waitFor();
   await captura(p3, '04-cambios-admin');
-  await p3.getByRole('button', { name: 'Aprobar' }).click();
+  await p3.getByRole('button', { name: 'Aprobar' }).first().click();
   await p3.getByRole('dialog').getByRole('button', { name: 'Aprobar y aplicar' }).click();
-  await p3.getByText('Cambio aprobado: las guardias se han actualizado.').waitFor();
+  await p3.getByText('Permuta aprobada: las guardias se han actualizado.').waitFor();
   await p3.context().close();
 });
 
-test('administración crea, edita y elimina una guardia desde el calendario', async () => {
+test('administración crea, edita y elimina guardias respetando el horario del reglamento (Cap. II)', async () => {
   const p = await nuevaPagina();
   await entrar(p, 'admin@demo.es');
   await p.getByRole('heading', { name: 'Calendario de guardias' }).waitFor();
@@ -132,27 +148,105 @@ test('administración crea, edita y elimina una guardia desde el calendario', as
   await p.getByRole('button', { name: 'Nueva guardia' }).click();
   const d = p.getByRole('dialog');
   await d.getByLabel('Profesional').selectOption({ label: 'Rosa Díaz Moreno — Celador' });
-  await d.getByLabel('Fecha de inicio').fill('2027-01-20');
-  await d.getByLabel('Tipo de guardia').selectOption({ label: 'Día 12 h (08:00, 12 h)' });
+  await d.getByLabel('Fecha de inicio').fill('2027-06-16'); // miércoles laborable
+  const tipos = await d.getByLabel('Tipo de guardia').locator('option').allInnerTexts();
+  assert.deepEqual(tipos, ['Laborable 17 h (15:00, 17 h)'], 'en laborable solo se ofrece la guardia de 15:00 a 08:00');
   await d.getByLabel('Notas').fill('=HYPERLINK("http://x")');
-  await d.getByText(/Horario:/).waitFor();
+  await d.getByText(/Día laborable\. Horario:/).waitFor();
   await captura(p, '06-nueva-guardia');
   await d.getByRole('button', { name: 'Guardar', exact: true }).click();
   await p.getByText('Guardia creada.').waitFor();
 
-  // Navegar a enero de 2027 y abrir la guardia
-  await p.getByRole('button', { name: 'Siguiente', exact: false }).or(p.locator('.fc-next-button')).first().click();
-  await p.locator('.fc-event[title^="Rosa Díaz Moreno · Día 12 h · mié 20 ene 2027"]').first().click();
+  // Navegar a junio de 2027 y abrir la guardia
+  for (let i = 0; i < 24 && !/junio de 2027/i.test(await p.locator('.fc-toolbar-title').innerText()); i++) {
+    await p.locator('.fc-next-button').click();
+  }
+  await p.locator('.fc-event[title^="Rosa Díaz Moreno · Laborable 17 h · mié 16 jun 2027"]').first().click();
   await p.getByRole('dialog').getByText('=HYPERLINK("http://x")').waitFor();
   await p.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
-  await p.getByRole('dialog').getByLabel('Tipo de guardia').selectOption({ label: 'Noche 12 h (20:00, 12 h)' });
+  // Al pasar a sábado, solo se ofrece la guardia de 24 h
+  await p.getByRole('dialog').getByLabel('Fecha de inicio').fill('2027-06-19');
+  await p.getByRole('dialog').getByText(/Fin de semana\. Horario:/).waitFor();
+  assert.deepEqual(await p.getByRole('dialog').getByLabel('Tipo de guardia').locator('option').allInnerTexts(), ['Festivo 24 h (08:00, 24 h)']);
   await p.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click();
   await p.getByText('Guardia actualizada.').waitFor();
-  await p.locator('.fc-event[title^="Rosa Díaz Moreno · Noche 12 h · mié 20 ene 2027"]').first().click();
+  await p.locator('.fc-event[title^="Rosa Díaz Moreno · Festivo 24 h · sáb 19 jun 2027"]').first().click();
   await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
-  await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await p.getByRole('dialog').last().getByRole('button', { name: 'Eliminar' }).click();
   await p.getByText('Guardia eliminada.').waitFor();
   await p.context().close();
+});
+
+test('incidencia comunicada por el profesional y cubierta por administración (Cap. VI)', async () => {
+  const p = await nuevaPagina();
+  await entrar(p, 'medico2@demo.es');
+  await p.getByRole('button', { name: /Lista/ }).click();
+  await p.locator('.fc-list-event').first().waitFor();
+  // Primera guardia futura sin incidencia
+  const eventos = p.locator('.fc-list-event');
+  const n = await eventos.count();
+  let comunicada = false;
+  for (let i = 0; i < n && !comunicada; i++) {
+    await eventos.nth(i).click();
+    const boton = p.getByRole('dialog').getByRole('button', { name: 'Comunicar incidencia' });
+    if (await boton.count()) {
+      await boton.click();
+      await p.getByRole('dialog').getByLabel('Causa').selectOption('ingreso');
+      await p.getByRole('dialog').getByRole('button', { name: 'Comunicar' }).click();
+      await p.getByText('Incidencia comunicada').waitFor();
+      comunicada = true;
+    } else {
+      await p.keyboard.press('Escape');
+    }
+  }
+  assert.ok(comunicada);
+  await p.context().close();
+  assert.ok((await correos()).some((c) => /Incidencia en una guardia/.test(c.subject)), 'se avisa a administración');
+
+  const a = await nuevaPagina();
+  await entrar(a, 'admin@demo.es');
+  await a.getByRole('link', { name: /Permutas/ }).first().click();
+  await a.getByRole('heading', { name: /Incidencias por cubrir/ }).waitFor();
+  await a.getByRole('button', { name: 'Buscar sustituto' }).first().click();
+  const d = a.getByRole('dialog');
+  await d.locator('.candidato, .aviso-regla').first().waitFor();
+  await captura(a, '12-sustitucion');
+  const texto = await d.locator('.lista-candidatos').innerText();
+  assert.ok(!/Sergio Vidal/.test(texto), 'un residente no aparece como sustituto');
+  assert.ok(!/Antonio Pardo/.test(texto), 'una persona exenta no aparece como sustituto');
+  if (await d.locator('.candidato:not(.con-aviso)').count()) {
+    await d.locator('.candidato:not(.con-aviso)').first().getByRole('button', { name: 'Asignar' }).click();
+    await a.getByText(/Guardia asignada a/).waitFor();
+  } else {
+    // Nadie puede cubrirla sin incumplir el reglamento: se cierra la incidencia manualmente
+    assert.match(texto, /Nadie de la categoría puede cubrir/);
+    await d.getByRole('button', { name: 'Cerrar' }).click();
+    await a.getByRole('button', { name: 'Cerrar sin sustituto' }).first().click();
+    await a.getByRole('dialog').getByRole('button', { name: 'Cerrar incidencia' }).click();
+    await a.getByText('Incidencia cerrada.').waitFor();
+  }
+  await a.context().close();
+});
+
+test('cómputo y planificación', async () => {
+  const p = await nuevaPagina();
+  await entrar(p, 'admin@demo.es');
+  await p.getByRole('link', { name: 'Cómputo' }).first().click();
+  await p.locator('.tabla-computo tbody tr').first().waitFor();
+  await captura(p, '13-computo');
+  await p.getByRole('link', { name: 'Planificación' }).first().click();
+  await p.getByRole('heading', { name: 'Cuadrantes' }).waitFor();
+  await p.getByText('Borrador (provisional)').first().waitFor();
+  await p.getByText('Día de la Constitución').first().waitFor();
+  await captura(p, '14-planificacion');
+  await p.context().close();
+
+  const u = await nuevaPagina();
+  await entrar(u, 'medico1@demo.es');
+  await u.getByRole('link', { name: 'Cómputo' }).first().click();
+  await u.getByRole('heading', { name: 'Mi cómputo' }).waitFor();
+  assert.equal(await u.getByRole('link', { name: 'Planificación' }).count(), 0);
+  await u.context().close();
 });
 
 test('alta de personal, invitación por correo y activación de la cuenta', async () => {
@@ -245,8 +339,8 @@ test('móvil: navegación inferior y vista de lista', async () => {
   const anchoPagina = await p.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(anchoPagina <= 390, 'sin desplazamiento horizontal (' + anchoPagina + ')');
   await captura(p, '10-movil-calendario');
-  await p.locator('.nav-inferior').getByRole('link', { name: /Cambios/ }).click();
-  await p.getByRole('button', { name: 'Proponer cambio' }).click();
+  await p.locator('.nav-inferior').getByRole('link', { name: /Permutas/ }).click();
+  await p.getByRole('button', { name: 'Proponer permuta' }).click();
   await p.getByRole('dialog').waitFor();
   await captura(p, '11-movil-propuesta');
   await p.context().close();

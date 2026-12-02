@@ -94,13 +94,15 @@ function botonCorreo_(url, texto) {
 }
 
 /** Envía un correo. Si falla, lo registra en auditoría pero no rompe la operación. */
-function enviarCorreo_(destino, asunto, cuerpoHtml) {
+function enviarCorreo_(destino, asunto, cuerpoHtml, copiaOculta) {
   var centro = config_('NOMBRE_CENTRO', 'Gestor de guardias');
   var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#0f172a;max-width:560px">' +
     cuerpoHtml + '<hr style="border:none;border-top:1px solid #e2e8f0;margin-top:24px">' +
     '<p style="font-size:12px;color:#64748b">' + escHtml_(centro) + ' · Mensaje automático, no respondas a este correo.</p></div>';
   try {
-    MailApp.sendEmail({ to: destino, subject: '[' + centro + '] ' + asunto, htmlBody: html, name: centro });
+    var msg = { to: destino, subject: '[' + centro + '] ' + asunto, htmlBody: html, name: centro };
+    if (copiaOculta && copiaOculta.length) msg.bcc = copiaOculta.join(',');
+    MailApp.sendEmail(msg);
     return true;
   } catch (e) {
     auditar_('', 'correo_fallido', { asunto: asunto, error: String(e && e.message || e).substring(0, 200) });

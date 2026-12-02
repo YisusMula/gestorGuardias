@@ -8,7 +8,10 @@ var SETUP = {
   URL_WEB: 'https://TU-USUARIO.github.io/gestorGuardias/',
   EMAIL_SA: 'tu-correo@ejemplo.com',
   NOMBRE_SA: 'Superadministrador',
-  CATEGORIA_SA: 'Medicina'
+  CATEGORIA_SA: 'Medicina',
+  // Equipos de Atención Primaria / Zonas Básicas, separados por comas en la pestaña Config (clave CENTROS).
+  // Se usan para evitar coincidencias de dos profesionales del mismo EAP y categoría (Cap. IV.2). Rellénalos.
+  CENTROS: []
 };
 
 function instalar() {
@@ -34,13 +37,21 @@ function instalar() {
   fijar('NOMBRE_CENTRO', SETUP.NOMBRE_CENTRO);
   fijar('URL_WEB', SETUP.URL_WEB);
   fijar('CATEGORIAS', APP.CATEGORIAS_POR_DEFECTO.join(','));
+  fijar('CENTROS', SETUP.CENTROS.join(','));
+  Object.keys(APP.REGLAS_POR_DEFECTO).forEach(function (k) { fijar(k, APP.REGLAS_POR_DEFECTO[k]); });
+
+  var festivos = tabla_('Festivos');
+  if (!festivos.todas().length) {
+    var anio = new Date().getFullYear();
+    [anio, anio + 1].forEach(function (a) { festivosNacionales_(a).forEach(function (f) { festivos.insertar(f); }); });
+  }
 
   var tipos = tabla_('TiposGuardia');
   if (!tipos.todas().length) {
+    // Instrucción 1-2027, Cap. II: laborables 15:00–08:00 (17 h); sábados, domingos y festivos 08:00–08:00 (24 h)
     [
-      { nombre: 'Guardia 24 h', horaInicio: '08:00', duracionHoras: '24', color: '#0f766e', categorias: 'Medicina' },
-      { nombre: 'Día 12 h', horaInicio: '08:00', duracionHoras: '12', color: '#2563eb', categorias: 'Enfermería|Celador|TES' },
-      { nombre: 'Noche 12 h', horaInicio: '20:00', duracionHoras: '12', color: '#7c3aed', categorias: 'Enfermería|Celador|TES' }
+      { nombre: 'Laborable 17 h', horaInicio: '15:00', duracionHoras: '17', color: '#0f766e', categorias: '', dias: 'laborable' },
+      { nombre: 'Festivo 24 h', horaInicio: '08:00', duracionHoras: '24', color: '#7c3aed', categorias: '', dias: 'festivo' }
     ].forEach(function (t) { t.id = Utilities.getUuid(); t.activo = '1'; tipos.insertar(t); });
   }
 
@@ -53,7 +64,7 @@ function instalar() {
     var sa = {
       id: Utilities.getUuid(), email: email, colegiado: '', nombre: SETUP.NOMBRE_SA, apellidos: '',
       categoria: SETUP.CATEGORIA_SA, rol: 'sa', activo: '1', passSalt: '', passHash: '',
-      creado: ahora, actualizado: ahora, ultimoAcceso: ''
+      creado: ahora, actualizado: ahora, ultimoAcceso: '', centro: '', tipoPersonal: 'ninguno'
     };
     usuarios.insertar(sa);
     var enlace = enviarInvitacion_(usuarios.buscar('id', sa.id));

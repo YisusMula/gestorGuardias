@@ -48,6 +48,7 @@ const RUTAS_ICONOS = {
   reloj: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
   buscar: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
   correo: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6',
+  planificacion: 'M9 11l2 2 4-4M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   sinconexion: 'M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.55M5 12.55a10.94 10.94 0 0 1 5.17-2.39M10.71 5.05A16 16 0 0 1 22.58 9M1.42 9a15.91 15.91 0 0 1 4.7-2.88M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01'
 };
 
@@ -77,14 +78,14 @@ export function aviso(mensaje, tipo = 'ok') {
 }
 
 // ---------- ventanas modales ----------
-let modalAbierto = null;
+const pilaModales = [];
 
 /**
  * Abre un modal. Devuelve { cerrar, cuerpo, pie }.
  * opciones: { titulo, contenido (nodo), acciones: [{texto, clase, onClick}], ancho: 'normal'|'ancho', alCerrar }
  */
-export function modal({ titulo, contenido, acciones = [], ancho = 'normal', alCerrar } = {}) {
-  if (modalAbierto) modalAbierto.cerrar();
+export function modal({ titulo, contenido, acciones = [], ancho = 'normal', alCerrar, apilar = false } = {}) {
+  if (!apilar) while (pilaModales.length) pilaModales[pilaModales.length - 1].cerrar();
   const anterior = document.activeElement;
   const cuerpo = h('div', { class: 'modal-cuerpo' }, contenido);
   const pie = h('div', { class: 'modal-pie' });
@@ -98,6 +99,7 @@ export function modal({ titulo, contenido, acciones = [], ancho = 'normal', alCe
   const fondo = h('div', { class: 'modal-fondo', on: { mousedown: (e) => { if (e.target === fondo) api.cerrar(); } } }, caja);
 
   function teclas(e) {
+    if (pilaModales[pilaModales.length - 1] !== api) return; // solo actúa el modal superior
     if (e.key === 'Escape') api.cerrar();
     if (e.key === 'Tab') {
       const foco = [...caja.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
@@ -115,8 +117,9 @@ export function modal({ titulo, contenido, acciones = [], ancho = 'normal', alCe
       if (!fondo.isConnected) return;
       fondo.remove();
       document.removeEventListener('keydown', teclas);
-      document.body.classList.remove('sin-scroll');
-      modalAbierto = null;
+      const i = pilaModales.indexOf(api);
+      if (i >= 0) pilaModales.splice(i, 1);
+      if (!pilaModales.length) document.body.classList.remove('sin-scroll');
       if (anterior && anterior.focus) anterior.focus();
       if (alCerrar) alCerrar();
     },
@@ -134,7 +137,7 @@ export function modal({ titulo, contenido, acciones = [], ancho = 'normal', alCe
   document.addEventListener('keydown', teclas);
   document.body.classList.add('sin-scroll');
   document.body.append(fondo);
-  modalAbierto = api;
+  pilaModales.push(api);
   const primerCampo = caja.querySelector('input, select, textarea') || caja.querySelector('.modal-pie button');
   if (primerCampo) primerCampo.focus();
   return api;
@@ -144,6 +147,7 @@ export function confirmar(titulo, mensaje, textoAceptar = 'Aceptar', peligro = f
   return new Promise((resolver) => {
     let resuelto = false;
     const m = modal({
+      apilar: true,
       titulo,
       contenido: h('p', { text: mensaje }),
       alCerrar: () => { if (!resuelto) resolver(false); },
@@ -244,4 +248,57 @@ export function fechaHoraDeIso(iso) {
 export function punto(color) {
   const c = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#94a3b8';
   return h('span', { class: 'punto', style: { background: c }, 'aria-hidden': 'true' });
+}
+
+/** Pide el motivo de una autorización excepcional (Instrucción 1-2027, Cap. IV.2). Devuelve el motivo o null. */
+export function pedirAutorizacion(mensaje) {
+  return new Promise((resolver) => {
+    let resuelto = false;
+    const motivo = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ej.: Conformidad del Jefe de Zona Básica (nombre y fecha)' });
+    const form = h('form', { class: 'formulario', novalidate: true },
+      h('p', { class: 'aviso-regla', text: mensaje }),
+      campo('Motivo de la autorización (queda registrado)', motivo));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    const m = modal({
+      apilar: true,
+      titulo: 'Autorización excepcional',
+      contenido: form,
+      alCerrar: () => { if (!resuelto) resolver(null); },
+      acciones: [
+        { texto: 'Cancelar', clase: 'boton boton-secundario', onClick: () => m.cerrar() },
+        { texto: 'Autorizar y guardar', clase: 'boton', onClick: () => {
+          if (!motivo.value.trim()) return mensajeError(form, 'Indica el motivo de la autorización.');
+          resuelto = true; m.cerrar(); resolver(motivo.value.trim());
+        } }
+      ]
+    });
+  });
+}
+
+/**
+ * Ejecuta fn(extra). Si el servidor exige autorización excepcional, la pide y reintenta con ella.
+ * Devuelve el resultado, o undefined si se cancela.
+ */
+export async function conAutorizacion(fn) {
+  try {
+    return await fn({});
+  } catch (e) {
+    if (e.codigo !== 'REQUIERE_AUTORIZACION') throw e;
+    const motivo = await pedirAutorizacion(e.message);
+    if (!motivo) return undefined;
+    return fn({ autorizarExcepcion: true, motivoExcepcion: motivo });
+  }
+}
+
+export const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+/** 'festivo' para sábados, domingos y festivos; 'laborable' en otro caso. */
+export function tipoDia(fecha, festivos) {
+  const d = aFecha(fecha).getDay();
+  return d === 0 || d === 6 || (festivos || []).some((f) => f.fecha === fecha) ? 'festivo' : 'laborable';
+}
+
+/** Duración nominal en horas (igual que el servidor: sin efecto de cambios de hora). */
+export function duracionHoras(g) {
+  return (Date.parse(g.fin + ':00Z') - Date.parse(g.inicio + ':00Z')) / 36e5;
 }

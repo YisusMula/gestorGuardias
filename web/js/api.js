@@ -4,7 +4,7 @@ import { API_URL } from './config.js';
 const CLAVE_TOKEN = 'gg_token';
 const CLAVE_USUARIO = 'gg_usuario';
 const CLAVE_CACHE = 'gg_cache';
-const ACCIONES_CACHEABLES = new Set(['guardias.listar', 'config.datos', 'cambios.listar', 'config.publica']);
+const ACCIONES_CACHEABLES = new Set(['guardias.listar', 'config.datos', 'cambios.listar', 'config.publica', 'computo.resumen', 'incidencias.listar']);
 
 export class ErrorApi extends Error {
   constructor(codigo, mensaje) {

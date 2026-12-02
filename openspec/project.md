@@ -21,6 +21,11 @@ web/ (PWA estática, GitHub Pages)  --HTTPS POST JSON-->  backend/ (Google Apps 
   Todas las celdas en formato texto (`@`) para evitar conversiones automáticas; los textos que empiezan por `= + - @` se escapan (inyección de fórmulas).
 - **Desarrollo y pruebas**: `dev/` ejecuta el mismo código `.gs` en Node con una hoja simulada en memoria, sirviendo la web y la API en local; `tests/` contiene pruebas unitarias (node:test) y de extremo a extremo (Playwright).
 
+## Normativa aplicable
+
+El software cumple la **Instrucción 1-2027 de organización y funcionamiento de la Atención Continuada** del
+Departamento de Salud de Elda (Decreto 72/2001). Ver `changes/normativa-ac-elda/proposal.md` (matriz de cumplimiento).
+
 ## Roles
 
 | Rol | Puede |
@@ -32,13 +37,12 @@ web/ (PWA estática, GitHub Pages)  --HTTPS POST JSON-->  backend/ (Google Apps 
 ## Categorías y tipos de guardia
 
 Categorías (configurables en `Config.CATEGORIAS`): Medicina, Enfermería, Celador, TES.
-Tipos por defecto (editables por `sa`):
+Tipos por defecto según la Instrucción 1-2027, Cap. II (editables por `sa`):
 
-| Tipo | Inicio | Duración | Categorías |
-|------|--------|----------|------------|
-| Guardia 24 h | 08:00 | 24 h | Medicina |
-| Día 12 h | 08:00 | 12 h | Enfermería, Celador, TES |
-| Noche 12 h | 20:00 | 12 h | Enfermería, Celador, TES |
+| Tipo | Inicio | Duración | Días |
+|------|--------|----------|------|
+| Laborable 17 h | 15:00 | 17 h | Lunes a viernes no festivos |
+| Festivo 24 h | 08:00 | 24 h | Sábados, domingos y festivos |
 
 Fechas y horas se guardan como texto local `YYYY-MM-DD` / `YYYY-MM-DDTHH:mm` (zona Europe/Madrid).
 

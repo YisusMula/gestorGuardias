@@ -17,13 +17,37 @@ function rutas_() {
   'auth.yo': { acceso: 'usuario', fn: accionYo_ },
   'auth.cambiarPassword': { acceso: 'usuario', fn: accionCambiarPassword_ },
   'config.datos': { acceso: 'usuario', fn: function () {
-    return { categorias: categorias_(), tipos: accionTiposListar_() };
+    var R = reglas_();
+    return {
+      categorias: categorias_(), centros: centros_(), tipos: accionTiposListar_(), festivos: accionFestivosListar_(),
+      periodos: accionPeriodosListar_(), tiposPersonal: APP.TIPOS_PERSONAL, causasIncidencia: APP.CAUSAS_INCIDENCIA,
+      reglas: { permitirCesiones: R.permitirCesiones, permutaMismaDuracion: R.permutaMismaDuracion, descansoHoras: R.descansoHoras,
+        limiteEap: R.limiteEap, limiteEapAmpliado: R.limiteEapAmpliado, limiteAcAnual: R.limiteAcAnual, acMinMes: R.acMinMes, acMaxMes: R.acMaxMes,
+        guardiasTrimestreLibranza: R.guardiasTrimestreLibranza, festivosLibranzaAnual: R.festivosLibranzaAnual }
+    };
   } },
 
   'guardias.listar': { acceso: 'usuario', fn: accionGuardiasListar_ },
   'guardias.crear': { acceso: 'admin', fn: accionGuardiasCrear_ },
   'guardias.actualizar': { acceso: 'admin', fn: accionGuardiasActualizar_ },
   'guardias.eliminar': { acceso: 'admin', fn: accionGuardiasEliminar_ },
+  'guardias.candidatos': { acceso: 'admin', fn: accionGuardiasCandidatos_ },
+
+  'incidencias.listar': { acceso: 'usuario', fn: accionIncidenciasListar_ },
+  'incidencias.crear': { acceso: 'usuario', fn: accionIncidenciasCrear_ },
+  'incidencias.resolver': { acceso: 'admin', fn: accionIncidenciasResolver_ },
+
+  'computo.resumen': { acceso: 'usuario', fn: accionComputo_ },
+
+  'festivos.guardar': { acceso: 'admin', fn: accionFestivosGuardar_ },
+  'festivos.eliminar': { acceso: 'admin', fn: accionFestivosEliminar_ },
+  'festivos.nacionales': { acceso: 'admin', fn: accionFestivosNacionales_ },
+  'limites.listar': { acceso: 'admin', fn: accionLimitesListar_ },
+  'limites.guardar': { acceso: 'admin', fn: accionLimitesGuardar_ },
+  'periodos.guardar': { acceso: 'admin', fn: accionPeriodosGuardar_ },
+  'periodos.publicar': { acceso: 'admin', fn: accionPeriodosPublicar_ },
+  'periodos.eliminar': { acceso: 'admin', fn: accionPeriodosEliminar_ },
+  'periodos.autocompletar': { acceso: 'admin', fn: accionPeriodosAutocompletar_ },
 
   'companeros.listar': { acceso: 'usuario', fn: accionCompanerosListar_ },
   'companeros.guardias': { acceso: 'usuario', fn: accionCompanerosGuardias_ },

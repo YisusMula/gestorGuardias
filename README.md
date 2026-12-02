@@ -8,17 +8,24 @@ Usa **Google Sheets** como base de datos, **Google Apps Script** como servidor y
 
 ## Funciones
 
-- **Calendario tipo Google** con vista por mes, semana y lista.
+- **Calendario tipo Google** con vista por mes, semana y lista; festivos resaltados.
 - **Roles**:
-  - **Profesional**: ve sus guardias y propone cambios.
-  - **Administración**: además crea, edita y borra guardias, aprueba o rechaza cambios y gestiona el personal.
+  - **Profesional**: ve sus guardias y su cómputo de horas, propone permutas y comunica incidencias.
+  - **Administración (supervisión)**: además planifica cuadrantes, crea, edita y borra guardias, aprueba permutas, cubre incidencias y gestiona el personal, los festivos, las ampliaciones de horas y las exenciones.
   - **Superadministrador**: además gestiona administradores, tipos de guardia y consulta la auditoría.
-- **Acceso** con correo o número de colegiado y contraseña.
-- **Recuperación de contraseña** por correo.
-- **Cambios de guardia** (cesión o intercambio) con aceptación del compañero y aprobación de la administración.
+- **Acceso** con correo o número de colegiado y contraseña, y **recuperación de contraseña** por correo.
+- **Cumplimiento de la Instrucción 1-2027 de Atención Continuada** (Departamento de Salud de Elda), comprobado en el servidor:
+  - Horarios: laborables de 15:00 a 08:00 (17 h); sábados, domingos y festivos de 08:00 a 08:00 (24 h).
+  - Límites: personal de EAP 425 h/año (ampliable a 850 h); contratos de AC 2.297 h/año y 136–210 h/mes.
+  - Descanso obligatorio tras cada guardia.
+  - Aviso y autorización expresa si coinciden dos profesionales del mismo EAP y categoría.
+  - Cambios solo por **permuta** de guardias de igual duración, aceptada por el compañero y aprobada por la supervisión.
+  - **Incidencias** sobrevenidas con búsqueda de sustituto válido, ordenada por equidad.
+  - Residentes (MIR/EIR) siempre supervisados; exención por edad.
+  - **Cuadrantes** en borrador o definitivos, con generación automática de la propuesta.
+  - **Cómputo** de horas y libranzas por trimestre (detalle en `openspec/changes/normativa-ac-elda/proposal.md`).
 - **Notificaciones por correo** de cada paso.
-- **Instalable** en Android e iOS, con consulta de guardias sin conexión.
-- **Adaptada** a móvil, tableta y ordenador.
+- **Instalable** en Android e iOS, con consulta de guardias sin conexión, y **adaptada** a móvil, tableta y ordenador.
 
 ---
 
@@ -61,7 +68,7 @@ Necesitas una **cuenta de Google** (será la "dueña" del sistema y enviará los
 
 1. En la hoja, ve al menú **Extensiones → Apps Script**. Se abre el editor de código.
 2. Crea **un archivo por cada archivo de `backend/`** con el mismo nombre (sin la extensión `.gs` en el editor):
-   `Api`, `Auth`, `Cambios`, `Config`, `Db`, `Guardias`, `Setup`, `Usuarios`, `Util`.
+   `Api`, `Auth`, `Cambios`, `Config`, `Db`, `Guardias`, `Normativa`, `Setup`, `Usuarios`, `Util`.
    - Para crear un archivo: botón **+** junto a *Archivos* → **Script**.
    - Copia el contenido de cada archivo `backend/*.gs` y pégalo en el correspondiente.
 3. Borra el contenido del archivo `Código.gs` que trae por defecto (o elimínalo).
@@ -96,7 +103,7 @@ Necesitas una **cuenta de Google** (será la "dueña" del sistema y enviará los
    3. Pulsa **Configuración avanzada** → **Ir a Gestor de guardias (no seguro)** → **Permitir**.
 4. Cuando termine, el script:
    - crea las pestañas de la hoja (`Usuarios`, `Guardias`, `TiposGuardia`, `Cambios`, `Config`, etc.);
-   - crea los tipos de guardia por defecto (Guardia 24 h, Día 12 h, Noche 12 h);
+   - crea los tipos de guardia del reglamento (Laborable 17 h de 15:00 a 08:00 y Festivo 24 h de 08:00 a 08:00), los festivos nacionales del año actual y el siguiente, y las reglas por defecto;
    - genera una **clave secreta (PEPPER)** en las *Propiedades del script*;
    - crea tu cuenta de **superadministrador** y te envía un **correo de invitación**.
 
@@ -168,35 +175,39 @@ La aplicación se puede añadir a la pantalla de inicio como si fuera una app.
 
 ## Uso diario
 
-### Proponer un cambio (profesional)
+### Planificar un cuadrante (administración)
 
-1. Entra en **Mis guardias** y pulsa la guardia que quieres ceder o cambiar.
-2. Elige el tipo:
-   - **Ceder**: le entregas tu guardia a un compañero de tu misma categoría.
-   - **Intercambiar**: cambias tu guardia por una guardia de un compañero.
-3. Elige el compañero y envía la propuesta.
-4. El compañero recibe un aviso y **acepta o rechaza**.
-5. Si lo acepta, la **administración** debe **aprobar** el cambio. Ambos recibís un correo con el resultado.
+1. En **Planificación → Cuadrantes**, crea el periodo (por ejemplo febrero–junio, con fecha límite el 15 de noviembre).
+2. Pulsa **Generar propuesta**: para cada día y categoría se asigna a quien cumple todas las reglas y lleva menos carga. Los turnos que nadie puede cubrir se listan aparte.
+3. Revisa y ajusta en el **Calendario**. Mientras el periodo está en borrador, el personal ve sus guardias como *provisionales*.
+4. Pulsa **Publicar definitivo**: se avisa a todo el personal por correo y, desde ese momento, los cambios solo pueden hacerse por permuta.
 
-Puedes cancelar tus propuestas pendientes mientras no hayan sido aprobadas.
+### Proponer una permuta (profesional)
 
-### Aceptar o rechazar una propuesta (compañero)
+1. En **Mis guardias**, pulsa la guardia y elige **Proponer permuta**, o entra en **Permutas → Proponer permuta**.
+2. Elige el compañero de tu categoría y una de sus guardias. Solo se ofrecen las de la misma duración, para no alterar el cómputo horario.
+3. El compañero recibe un correo y **acepta o rechaza**.
+4. Si la acepta, la **supervisión** debe **aprobarla**. El sistema vuelve a comprobar límites, descansos y coincidencias de EAP; si hay una coincidencia, solo se puede aprobar indicando la autorización del Jefe de Zona.
 
-Abre la propuesta recibida y pulsa **Aceptar** o **Rechazar**.
+Puedes cancelar tus propuestas mientras estén pendientes. Nadie puede aprobar una permuta en la que participa.
 
-### Aprobar cambios (administración)
+### Comunicar una incidencia (profesional)
 
-Ve a **Cambios**, revisa las propuestas aceptadas por los compañeros y pulsa **Aprobar** o **Rechazar**. Al aprobar, la guardia pasa a la persona indicada.
+Si no puedes hacer una guardia por una causa justificada (incapacidad temporal, ingreso, familiar u otra acreditada), púlsala y elige **Comunicar incidencia**. La supervisión recibe un correo. No escribas diagnósticos: solo se registra la causa.
 
-Nadie puede aprobar un cambio en el que participa: si quien propone es de administración, lo aprueba otra persona de administración o el superadministrador.
+### Cubrir una incidencia (administración)
 
-### Crear guardias (administración)
+En **Permutas → Incidencias por cubrir**, pulsa **Buscar sustituto**. Solo aparecen las personas que pueden hacer la guardia cumpliendo el reglamento, ordenadas de menor a mayor carga. Pulsa **Asignar**.
 
-1. Ve al **Calendario** y pulsa sobre el día.
-2. Elige el **tipo de guardia** (por ejemplo, *Guardia 24 h*) y el profesional.
-3. Pulsa **Guardar**, o **Guardar y añadir otra** si quieres seguir creando guardias seguidas.
+### Crear guardias a mano (administración)
 
-Para editar o borrar una guardia, púlsala en el calendario.
+1. En el **Calendario**, pulsa sobre el día. El tipo de guardia se ajusta solo según sea laborable o festivo.
+2. Elige al profesional y pulsa **Guardar**, o **Guardar y añadir otra**.
+3. Si la guardia incumple alguna regla, se explica el motivo y no se guarda.
+
+### Consultar el cómputo
+
+En **Cómputo**, cada profesional ve sus horas del año frente a su límite, sus guardias por trimestre y las libranzas generadas. La administración ve la tabla de todo el personal.
 
 ---
 
@@ -272,17 +283,24 @@ El proyecto sigue una metodología **spec-driven**: los requisitos de cada funci
 
 ## Configuración
 
-La hoja de cálculo tiene estas pestañas principales:
+Pestaña **Config** de la hoja de cálculo (el valor vacío usa el valor por defecto):
 
-- **Config**: parámetros generales.
-  - `NOMBRE_CENTRO`: nombre que aparece en la aplicación.
-  - `URL_WEB`: dirección de la web en GitHub Pages.
-  - `CATEGORIAS`: lista separada por comas, por ejemplo `Medicina,Enfermería,Celador,TES`.
-- **TiposGuardia**: tipos de guardia (nombre, hora de inicio, duración, color y categorías). El superadministrador puede editarlos desde **Ajustes** en la aplicación.
-- **Usuarios**: personal y roles. Se gestiona desde **Personal** en la aplicación.
-- **Guardias**, **Cambios**, **Sesiones**, **Tokens** y **Auditoría**: datos de funcionamiento. No los edites a mano.
+| Clave | Por defecto | Qué controla |
+|---|---|---|
+| `NOMBRE_CENTRO`, `URL_WEB` | — | Nombre mostrado y dirección de la web (para los enlaces de los correos) |
+| `CATEGORIAS` | Medicina, Enfermería, Celador, TES | Categorías profesionales (separadas por comas) |
+| `CENTROS` | (vacío) | **EAP / Zonas Básicas** separados por comas. Rellénalo: sirve para detectar coincidencias del mismo EAP |
+| `DESCANSO_HORAS` | 24 | Horas mínimas entre dos guardias de la misma persona |
+| `PERMITIR_CESIONES` | no | Si `si`, además de permutas se permiten cesiones |
+| `PERMUTA_MISMA_DURACION` | si | Las permutas deben ser entre guardias de igual duración |
+| `EVITAR_COINCIDENCIA_CENTRO` | si | Exigir autorización si coinciden dos del mismo EAP y categoría |
+| `LIMITE_EAP` / `LIMITE_EAP_AMPLIADO` | 425 / 850 | Horas anuales del personal de EAP |
+| `LIMITE_AC_ANUAL` / `AC_MIN_MES` / `AC_MAX_MES` | 2297 / 136 / 210 | Contratos de Atención Continuada |
+| `GUARDIAS_TRIMESTRE_LIBRANZA` / `FESTIVOS_LIBRANZA_ANUAL` | 7 / 6 | Libranzas (Cap. IV) |
 
----
+Desde la web, la administración gestiona en **Planificación** los cuadrantes, los festivos (añade los autonómicos y locales; los nacionales se cargan con un botón), las ampliaciones de horas y las exenciones. El superadministrador edita los tipos de guardia en **Ajustes**.
+
+Al dar de alta a cada persona indica su **tipo de personal**: *Personal de EAP*, *Contrato de Atención Continuada*, *Residente (MIR/EIR)* o *No realiza guardias* (por ejemplo, el propio superadministrador), y su **centro**.
 
 ## Actualizar
 
@@ -292,6 +310,13 @@ Cuando cambie el código:
 2. **Web**: sube los cambios de `web/` a la rama `main` de GitHub. El flujo **Publicar web** los publica automáticamente.
 
 ---
+
+### Actualizar desde la versión 1.0 (antes de la Instrucción 1-2027)
+
+1. Copia todos los archivos `.gs` (hay uno nuevo: `Normativa.gs`) y crea una nueva versión de la implementación.
+2. Ejecuta **`instalar()`** otra vez: añade las columnas y pestañas nuevas (`Festivos`, `Limites`, `Periodos`, `Incidencias`) y las claves de configuración, sin borrar datos.
+3. En **Ajustes**, desactiva los tipos de guardia antiguos (12 h) y crea los del reglamento si no existen: *Laborable 17 h* (15:00, 17 h, días laborables) y *Festivo 24 h* (08:00, 24 h, sábados, domingos y festivos).
+4. En **Personal**, indica el tipo de personal y el centro de cada persona; rellena `CENTROS` en la pestaña Config.
 
 ## Licencia
 
