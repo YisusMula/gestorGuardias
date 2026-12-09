@@ -117,6 +117,7 @@
   Hoja.prototype.insertRowsAfter = function (_d, n) { this.maxRows += n; };
   Hoja.prototype.getRange = function (f, c, nf, nc) { return new Rango(this, f, c, nf || 1, nc || 1); };
   Hoja.prototype.deleteRow = function (f) { this.datos.splice(f - 1, 1); this.maxRows -= 1; };
+  Hoja.prototype.deleteRows = function (f, n) { this.datos.splice(f - 1, n); this.maxRows -= n; };
   Hoja.prototype.setFrozenRows = function () {};
 
   var hojas = {};
@@ -328,6 +329,37 @@
     panel.hidden = true;
   }
 
+  /** Espera a que exista un elemento (la aplicación se pinta de forma asíncrona). */
+  function cuandoExista(selector, fn, intentos) {
+    intentos = intentos === undefined ? 80 : intentos;
+    var el = document.querySelector(selector);
+    if (el) { fn(el); return; }
+    if (intentos > 0) setTimeout(function () { cuandoExista(selector, fn, intentos - 1); }, 100);
+  }
+
+  /** Abre la importación como administración y carga un PDF de ejemplo incluido en la demo. */
+  function probarPdf(archivo) {
+    panel.hidden = true;
+    var cargar = function () {
+      location.hash = '#/importar';
+      cuandoExista('#archivo-pdf', function (entrada) {
+        fetch('ejemplos/' + archivo).then(function (r) { return r.blob(); }).then(function (blob) {
+          var dt = new DataTransfer();
+          dt.items.add(new File([blob], archivo, { type: 'application/pdf' }));
+          entrada.files = dt.files;
+          entrada.dispatchEvent(new Event('change'));
+        });
+      });
+    };
+    var usuario = null;
+    try { usuario = JSON.parse(localStorage.getItem('gg_usuario') || 'null'); } catch (e) { /* nada */ }
+    if (usuario && (usuario.rol === 'admin' || usuario.rol === 'sa')) cargar();
+    else {
+      entrarComo('admin@demo.es');
+      cuandoExista('.fc-view-harness', cargar);
+    }
+  }
+
   var panel, contadorCorreo, listaCorreo;
   function pintarCorreos() {
     contadorCorreo.textContent = correos.length ? String(correos.length) : '';
@@ -355,6 +387,16 @@
       el('div', { class: 'demo-usuarios' }, USUARIOS_PANEL.map(function (u) {
         return el('button', { type: 'button', class: 'demo-usuario', onclick: function () { entrarComo(u[0]); } }, [
           el('strong', { text: u[0] }), el('small', { text: u[1] })]);
+      })),
+      el('h3', { text: 'Importar un cuadrante en PDF' }),
+      el('p', { text: 'Se lee en el navegador, sin ninguna API. Prueba uno de estos ejemplos (abril de 2027):' }),
+      el('div', { class: 'demo-usuarios' }, [
+        ['cuadrante-lista-2027-04.pdf', 'Listado por días'],
+        ['cuadrante-matriz-2027-04.pdf', 'Tabla persona × día'],
+        ['cuadrante-calendario-2027-04.pdf', 'Calendario mensual']
+      ].map(function (e) {
+        return el('button', { type: 'button', class: 'demo-usuario', onclick: function () { probarPdf(e[0]); } }, [
+          el('strong', { text: e[1] }), el('small', { text: e[0] })]);
       })),
       el('h3', { text: 'Correos enviados' }),
       listaCorreo

@@ -105,6 +105,35 @@ function tabla_(nombre) {
       hoja_(nombre).deleteRow(obj._fila);
       delete CACHE_PETICION_[nombre];
     },
+    /** Inserta muchas filas con una sola escritura. */
+    insertarVarios: function (objs) {
+      if (!objs.length) return;
+      var h = hoja_(nombre);
+      var fila = h.getLastRow() + 1;
+      var ultima = fila + objs.length - 1;
+      if (ultima > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), ultima - h.getMaxRows() + 50);
+      var rango = h.getRange(fila, 1, objs.length, cabecera.length);
+      rango.setNumberFormat('@');
+      rango.setValues(objs.map(filaValores));
+      delete CACHE_PETICION_[nombre];
+    },
+    /** Elimina muchas filas, de abajo arriba y agrupando las consecutivas. */
+    eliminarVarios: function (objs) {
+      if (!objs.length) return;
+      var h = hoja_(nombre);
+      var filas = objs.map(function (o) {
+        if (!o._fila) throw new Error('Fila desconocida');
+        return o._fila;
+      }).sort(function (a, b) { return b - a; });
+      var i = 0;
+      while (i < filas.length) {
+        var fin = filas[i], inicio = fin;
+        while (i + 1 < filas.length && filas[i + 1] === inicio - 1) { i++; inicio--; }
+        h.deleteRows(inicio, fin - inicio + 1);
+        i++;
+      }
+      delete CACHE_PETICION_[nombre];
+    },
     /** Sustituye todo el contenido (sin la cabecera) por la lista dada. */
     reescribir: function (objs) {
       var h = hoja_(nombre);

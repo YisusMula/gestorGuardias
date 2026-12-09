@@ -9,6 +9,7 @@ import * as vAjustes from './vistas/ajustes.js';
 import * as vPerfil from './vistas/perfil.js';
 import * as vComputo from './vistas/computo.js';
 import * as vPlanificacion from './vistas/planificacion.js';
+import * as vImportar from './vistas/importar.js';
 
 const raiz = document.getElementById('app');
 
@@ -20,6 +21,7 @@ const RUTAS = {
   '/cambios': { vista: vCambios.render, titulo: 'Permutas', icono: 'cambios' },
   '/computo': { vista: vComputo.render, titulo: 'Cómputo', icono: 'reloj' },
   '/planificacion': { vista: vPlanificacion.render, titulo: 'Planificación', icono: 'planificacion', roles: ['admin', 'sa'] },
+  '/importar': { vista: vImportar.render, titulo: 'Importar cuadrante', icono: 'planificacion', roles: ['admin', 'sa'], oculta: true, padre: '/planificacion' },
   '/personal': { vista: vPersonal.render, titulo: 'Personal', icono: 'personal', roles: ['admin', 'sa'] },
   '/ajustes': { vista: vAjustes.render, titulo: 'Ajustes', icono: 'ajustes', roles: ['sa'] },
   '/perfil': { vista: vPerfil.render, titulo: 'Mi perfil', icono: 'perfil' }
@@ -97,7 +99,7 @@ onSesionCaducada((mensaje) => {
 
 function enlacesNavegacion() {
   return Object.entries(RUTAS)
-    .filter(([, r]) => !r.publica && (!r.roles || r.roles.includes(estado.usuario.rol)))
+    .filter(([, r]) => !r.publica && !r.oculta && (!r.roles || r.roles.includes(estado.usuario.rol)))
     .map(([ruta, r]) => ({ ruta, ...r }));
 }
 
@@ -154,7 +156,7 @@ async function renderizar() {
     raiz.append(cont);
     destruirVistaActual = await def.vista(cont, ctx) || null;
   } else {
-    const { nodo, principal } = estructura(ruta);
+    const { nodo, principal } = estructura(def.padre || ruta);
     raiz.append(nodo);
     if (ultimaRuta !== null && ultimaRuta !== ruta) principal.focus({ preventScroll: true });
     destruirVistaActual = await def.vista(principal, ctx) || null;

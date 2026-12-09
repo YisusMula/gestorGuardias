@@ -13,7 +13,8 @@ export async function render(cont, ctx) {
   cont.append(
     h('div', { class: 'titulo-pagina' }, h('div', {},
       h('h1', { text: 'Planificación' }),
-      h('p', { class: 'texto-suave', text: 'Cuadrantes (propuesta antes del 15 de noviembre para febrero–junio y antes del 15 de mayo para julio–enero), festivos, ampliaciones de horas y exenciones.' }))),
+      h('p', { class: 'texto-suave', text: 'Cuadrantes (propuesta antes del 15 de noviembre para febrero–junio y antes del 15 de mayo para julio–enero), festivos, ampliaciones de horas y exenciones.' })),
+      h('a', { href: '#/importar', class: 'boton' }, icono('mas'), ' Importar cuadrante (PDF o JSON)')),
     h('section', { class: 'seccion' },
       h('div', { class: 'cabecera-seccion' },
         h('h2', { text: 'Cuadrantes' }),

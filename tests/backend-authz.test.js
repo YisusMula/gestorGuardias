@@ -12,7 +12,7 @@ describe('autorización: matriz de permisos', () => {
     assert.deepEqual(por('publico').sort(), ['auth.login', 'auth.restablecer', 'auth.solicitarRecuperacion', 'config.publica']);
     assert.deepEqual(por('sa').sort(), ['auditoria.listar', 'tipos.eliminar', 'tipos.guardar']);
     assert.deepEqual(por('admin').sort(), ['cambios.resolver', 'festivos.eliminar', 'festivos.guardar', 'festivos.nacionales',
-      'guardias.actualizar', 'guardias.candidatos', 'guardias.crear', 'guardias.eliminar', 'incidencias.resolver',
+      'guardias.actualizar', 'guardias.candidatos', 'guardias.crear', 'guardias.eliminar', 'guardias.importar', 'incidencias.resolver',
       'limites.guardar', 'limites.listar', 'periodos.autocompletar', 'periodos.eliminar', 'periodos.guardar', 'periodos.publicar',
       'usuarios.actualizar', 'usuarios.crear', 'usuarios.listar', 'usuarios.reenviarInvitacion']);
   });

@@ -32,6 +32,7 @@ function rutas_() {
   'guardias.actualizar': { acceso: 'admin', fn: accionGuardiasActualizar_ },
   'guardias.eliminar': { acceso: 'admin', fn: accionGuardiasEliminar_ },
   'guardias.candidatos': { acceso: 'admin', fn: accionGuardiasCandidatos_ },
+  'guardias.importar': { acceso: 'admin', fn: accionGuardiasImportar_ },
 
   'incidencias.listar': { acceso: 'usuario', fn: accionIncidenciasListar_ },
   'incidencias.crear': { acceso: 'usuario', fn: accionIncidenciasCrear_ },
@@ -86,11 +87,15 @@ function procesarPeticion_(cuerpo) {
   reiniciarCachePeticion_();
   var lock = null;
   try {
-    if (typeof cuerpo !== 'string' || !cuerpo || cuerpo.length > APP.MAX_CUERPO_BYTES) {
+    if (typeof cuerpo !== 'string' || !cuerpo || cuerpo.length > APP.MAX_CUERPO_IMPORTACION_BYTES) {
       throw errorApp_('PETICION', 'Petición no válida.');
     }
     var peticion;
     try { peticion = JSON.parse(cuerpo); } catch (x) { throw errorApp_('PETICION', 'Petición no válida.'); }
+    // Solo la importación de cuadrantes admite cuerpos grandes
+    if (cuerpo.length > APP.MAX_CUERPO_BYTES && !(peticion && peticion.accion === 'guardias.importar')) {
+      throw errorApp_('PETICION', 'Petición no válida.');
+    }
     if (!peticion || typeof peticion !== 'object' || typeof peticion.accion !== 'string' ||
       !Object.prototype.hasOwnProperty.call(rutas_(), peticion.accion)) {
       throw errorApp_('PETICION', 'Acción desconocida.');

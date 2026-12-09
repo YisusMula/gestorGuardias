@@ -68,7 +68,7 @@ Necesitas una **cuenta de Google** (será la "dueña" del sistema y enviará los
 
 1. En la hoja, ve al menú **Extensiones → Apps Script**. Se abre el editor de código.
 2. Crea **un archivo por cada archivo de `backend/`** con el mismo nombre (sin la extensión `.gs` en el editor):
-   `Api`, `Auth`, `Cambios`, `Config`, `Db`, `Guardias`, `Normativa`, `Setup`, `Usuarios`, `Util`.
+   `Api`, `Auth`, `Cambios`, `Config`, `Db`, `Guardias`, `Importacion`, `Normativa`, `Setup`, `Usuarios`, `Util`.
    - Para crear un archivo: botón **+** junto a *Archivos* → **Script**.
    - Copia el contenido de cada archivo `backend/*.gs` y pégalo en el correspondiente.
 3. Borra el contenido del archivo `Código.gs` que trae por defecto (o elimínalo).
@@ -205,6 +205,32 @@ En **Permutas → Incidencias por cubrir**, pulsa **Buscar sustituto**. Solo apa
 2. Elige al profesional y pulsa **Guardar**, o **Guardar y añadir otra**.
 3. Si la guardia incumple alguna regla, se explica el motivo y no se guarda.
 
+### Importar un cuadrante desde PDF o JSON (administración)
+
+En **Planificación → Importar cuadrante** se cargan de golpe las guardias de cada persona. Hay dos opciones, sin ninguna API de pago:
+
+1. **PDF del cuadrante**: el PDF se lee **en tu propio navegador** con [pdf.js](https://mozilla.github.io/pdf.js/) y el archivo no se envía a ningún sitio. Funciona con PDFs generados por ordenador (exportados desde Excel, Word o un programa de gestión) y reconoce tres formatos:
+   - **Listado por días**: cada fila con su fecha, o «Lunes 3», y las personas de guardia.
+   - **Tabla persona × día**: nombres a la izquierda, días 1…31 arriba y una marca en cada guardia («G», «X», «24»…). Las marcas de libranza, vacaciones o permiso («L», «V», «P»…) se desmarcan solas, y puedes elegir qué marcas cuentan.
+   - **Calendario mensual**: casillas por día con los nombres dentro. Admite nombres abreviados («L. García»).
+   El mes se detecta del título («CUADRANTE ABRIL 2027»); si no aparece, lo eliges tú. Solo se reconocen nombres del personal dado de alta, por nombre y apellidos, iniciales o nº de colegiado.
+2. **JSON de un chat de IA**, para PDFs escaneados o formatos poco habituales. Pulsa **Ver instrucciones para el chat**, copia el texto, pégalo en el chat de IA junto al PDF y pega aquí el JSON que te devuelva. El formato es:
+
+   ```json
+   { "guardias": [ { "fecha": "2027-04-01", "persona": "García Pérez, Luis", "colegiado": "", "categoria": "Medicina", "notas": "" } ] }
+   ```
+
+   > **Protección de datos:** el cuadrante contiene datos personales del personal. Antes de subirlo a un chat de IA externo, confirma que tu organización lo permite (o usa la herramienta de IA corporativa). La opción de PDF no tiene este problema.
+
+En los dos casos, después:
+
+- **Revisas** lo detectado. Puedes asignar a mano los nombres que no se hayan reconocido y elegir las marcas.
+- Pulsas **Comprobar con el reglamento**. El servidor valida cada guardia (horario según el día, descansos, límites de horas, exenciones, residentes y coincidencias de EAP) y te dice cuáles son nuevas, cuáles ya existían y cuáles no son válidas, y por qué.
+- Si marcas **Sustituir las guardias existentes**, se eliminan las del rango y las categorías elegidos que no estén en el archivo. Así el PDF actualiza las guardias de cada persona.
+- Pulsas **Importar**. Solo se guardan las válidas. Importar dos veces el mismo archivo no duplica nada, y todo queda en la auditoría.
+
+Para probarlo, en `dev/ejemplos/` hay tres PDFs de ejemplo, uno por formato. Se generan con `node dev/ejemplos/generar-cuadrantes.js AAAA-MM`.
+
 ### Consultar el cómputo
 
 En **Cómputo**, cada profesional ve sus horas del año frente a su límite, sus guardias por trimestre y las libranzas generadas. La administración ve la tabla de todo el personal.
@@ -279,7 +305,7 @@ El proyecto sigue una metodología **spec-driven**: los requisitos de cada funci
 
 ### Demo sin servidor
 
-`npm run demo` genera en `demo-build/` una versión autónoma: la web más el backend real ejecutándose en el navegador con datos de ejemplo, que se reinician al recargar. Incluye un panel «Demo» para entrar como cualquier usuario y ver los correos enviados. Sirve para enseñar la aplicación; nunca la uses con datos reales.
+`npm run demo` genera en `demo-build/` una versión autónoma: la web más el backend real ejecutándose en el navegador con datos de ejemplo, que se reinician al recargar. Incluye un panel «Demo» para entrar como cualquier usuario, ver los correos enviados y probar la importación con los PDFs de ejemplo. Sirve para enseñar la aplicación; nunca la uses con datos reales.
 
 ## Configuración
 

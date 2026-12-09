@@ -1,0 +1,2 @@
+pdf.js 4.10.38 (Mozilla, Apache-2.0), compilación "legacy" para navegadores antiguos.
+Los archivos .mjs originales se han renombrado a .js para que cualquier servidor los sirva como JavaScript.

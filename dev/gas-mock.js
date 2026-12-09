@@ -82,6 +82,10 @@ class Hoja {
   insertRowsAfter(_despues, n) { this.maxRows += n; }
   getRange(fila, col, nf, nc) { return new Rango(this, fila, col, nf || 1, nc || 1); }
   deleteRow(fila) { this.datos.splice(fila - 1, 1); this.maxRows -= 1; }
+  deleteRows(fila, n) {
+    if (fila < 2 || n < 1 || fila + n - 1 > this.maxRows) throw new Error('Those rows are out of bounds.');
+    this.datos.splice(fila - 1, n); this.maxRows -= n;
+  }
   setFrozenRows() {}
 }
 

@@ -1258,3 +1258,40 @@ dl.detalle dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 }
 .cabecera-seccion select, .cabecera-seccion .barra-herramientas select { width: auto; min-width: 110px; }
 .cabecera-seccion { flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Importación de cuadrantes ---------- */
+.opciones-importacion .tarjeta { display: grid; gap: 10px; align-content: start; }
+.opciones-importacion h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.selector-archivo { position: relative; overflow: hidden; }
+.selector-archivo input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.selector-archivo:focus-within { outline: 3px solid var(--primario); outline-offset: 2px; }
+.texto-instrucciones { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; line-height: 1.45; }
+.pasos { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.grupo-casillas.en-linea { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.fila-pendiente td { background: var(--aviso-suave); }
+.fila-error td { background: #fff5f5; }
+.fila-aviso td { background: #fffbeb; }
+.celda-casilla { width: 36px; }
+.mensaje-fila { color: var(--texto); margin-top: 4px; }
+.resumen-importacion { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip-resumen { font-size: .85rem; padding: 6px 10px; }
+.lista-simple { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.lista-simple .etiqueta { margin-left: 6px; }
+.tabla-importacion td { vertical-align: top; }
+
+/* Cabecera con muchos apartados (administración) en pantallas medianas */
+.nav-enlace { white-space: nowrap; }
+@media (min-width: 721px) and (max-width: 1280px) {
+  .nav-enlace { padding: 0 10px; gap: 6px; }
+  .usuario-nombre { display: none; }
+}
+@media (min-width: 721px) and (max-width: 1080px) {
+  .nav-enlace .icono { display: none; }
+  .nav-enlace { padding: 0 8px; font-size: .9rem; }
+  .marca-texto small { display: none; }
+}
+@media (max-width: 720px) {
+  .tabla-importacion td.celda-resultado { display: block; text-align: left; }
+  .tabla-importacion td.celda-resultado::before { display: block; margin-bottom: 4px; }
+  .tabla-importacion td.celda-casilla { justify-content: flex-end; }
+}

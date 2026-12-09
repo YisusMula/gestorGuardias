@@ -20,6 +20,20 @@ let demo = fs.readFileSync(path.join(__dirname, 'demo', 'demo-navegador.js'), 'u
 demo = demo.replace('/*__BACKEND__*/', () => backend).replace('__PW_DEMO__', derivarPassword('demo-guardias-2026'));
 fs.writeFileSync(path.join(SALIDA, 'js', 'demo.js'), demo);
 fs.copyFileSync(path.join(__dirname, 'demo', 'demo.css'), path.join(SALIDA, 'css', 'demo.css'));
+// El servicio de artefactos no admite bytes de control en archivos de texto: pdf.js lleva algunos dentro de
+// cadenas literales; se sustituyen por su secuencia de escape equivalente (\xHH), sin cambiar el comportamiento.
+for (const f of ['pdf.min.js', 'pdf.worker.min.js']) {
+  const ruta = path.join(SALIDA, 'vendor', 'pdfjs', f);
+  const original = fs.readFileSync(ruta, 'utf8');
+  const limpio = original.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g,
+    (c) => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0'));
+  fs.writeFileSync(ruta, limpio);
+}
+// PDFs de ejemplo para probar la importación (se generan con dev/ejemplos/generar-cuadrantes.js)
+fs.mkdirSync(path.join(SALIDA, 'ejemplos'), { recursive: true });
+for (const f of fs.readdirSync(path.join(__dirname, 'ejemplos')).filter((x) => x.endsWith('.pdf'))) {
+  fs.copyFileSync(path.join(__dirname, 'ejemplos', f), path.join(SALIDA, 'ejemplos', f));
+}
 
 let html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
 html = html

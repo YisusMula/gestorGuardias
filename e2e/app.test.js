@@ -346,6 +346,73 @@ test('móvil: navegación inferior y vista de lista', async () => {
   await p.context().close();
 });
 
+test('importar cuadrante desde PDF (tabla persona × día), leído en el navegador', async () => {
+  const p = await nuevaPagina();
+  await entrar(p, 'admin@demo.es');
+  await p.getByRole('link', { name: 'Planificación' }).first().click();
+  await p.getByRole('link', { name: /Importar cuadrante/ }).click();
+  await p.getByRole('heading', { name: 'Importar cuadrante' }).waitFor();
+  await p.setInputFiles('#archivo-pdf', path.join(__dirname, '..', 'dev', 'ejemplos', 'cuadrante-matriz-2027-04.pdf'));
+  await p.getByRole('heading', { name: '2. Revisa lo detectado' }).waitFor();
+  // Las libranzas «L» no se importan; las guardias «G» sí
+  assert.equal(await p.getByLabel('«L» (58)').isChecked(), false);
+  assert.equal(await p.getByLabel('«G» (60)').isChecked(), true);
+  await p.getByText('60 guardias').first().waitFor();
+  assert.equal(await p.locator('#mes-cuadrante').inputValue(), '2027-04');
+  await captura(p, '15-importar-revision');
+  await p.getByRole('button', { name: 'Comprobar con el reglamento' }).click();
+  await p.getByRole('heading', { name: '4. Resultado de la comprobación' }).waitFor();
+  await captura(p, '16-importar-resultado');
+  const boton = p.getByRole('button', { name: /^Importar \d+ guardias?/ });
+  const n = Number((await boton.innerText()).match(/\d+/)[0]);
+  assert.ok(n >= 30 && n <= 60, 'guardias válidas: ' + n);
+  // Las que no se importan se explican con la regla incumplida (límite anual o descanso)
+  const motivos = await p.locator('.fila-error .mensaje-fila').allInnerTexts();
+  assert.equal(motivos.length, 60 - n);
+  for (const m of motivos) assert.match(m, /máximo anual|descanso obligatorio|máximo mensual/);
+  await boton.click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Importar' }).click();
+  await p.getByRole('heading', { name: 'Cuadrante importado' }).waitFor();
+  // Reimportar el mismo PDF no duplica nada
+  await p.getByRole('button', { name: 'Importar otro archivo' }).click();
+  await p.setInputFiles('#archivo-pdf', path.join(__dirname, '..', 'dev', 'ejemplos', 'cuadrante-matriz-2027-04.pdf'));
+  await p.getByRole('button', { name: 'Comprobar con el reglamento' }).click();
+  await p.getByRole('heading', { name: '4. Resultado de la comprobación' }).waitFor();
+  await p.getByText(`${n} Ya existían`).waitFor();
+  assert.equal(await p.getByRole('button', { name: /^Importar 0 guardias/ }).isDisabled(), true);
+  await p.context().close();
+});
+
+test('importar cuadrante desde JSON de un chat de IA, con un nombre sin identificar', async () => {
+  const p = await nuevaPagina();
+  await entrar(p, 'admin@demo.es');
+  await p.goto(BASE + '#/importar');
+  await p.getByRole('button', { name: 'Ver instrucciones para el chat' }).click();
+  await p.getByRole('dialog').getByText(/Protección de datos/).waitFor();
+  assert.match(await p.getByRole('dialog').getByLabel('Instrucciones para el chat de IA').inputValue(), /"guardias"/);
+  await p.getByRole('dialog').locator('.modal-pie').getByRole('button', { name: 'Cerrar' }).click();
+  const json = JSON.stringify({ guardias: [
+    { fecha: '2027-05-03', persona: 'García Pérez, Luis', notas: '' },
+    { fecha: '04/05/2027', persona: 'Dra. M. López', notas: '' },
+    { fecha: '2027-05-05', persona: 'Jorge M.', notas: 'DUDA: nombre poco legible' },
+    { fecha: '2027-05-06', persona: 'Persona Desconocida', notas: '' }
+  ] });
+  await p.locator('#texto-json').fill('Aquí tienes el JSON:\n```json\n' + json + '\n```');
+  await p.getByRole('button', { name: 'Leer JSON' }).click();
+  await p.getByRole('heading', { name: '2. Revisa lo detectado' }).waitFor();
+  await p.getByText(/nombre\(s\) del archivo sin identificar/).waitFor();
+  await p.getByLabel('Profesional para «Persona Desconocida»').selectOption({ label: 'Castro Ruiz, Elena (Medicina)' });
+  await p.getByText('4 guardias').first().waitFor();
+  await p.locator('#opt-sustituir').uncheck();
+  await p.getByRole('button', { name: 'Comprobar con el reglamento' }).click();
+  await p.getByRole('heading', { name: '4. Resultado de la comprobación' }).waitFor();
+  await p.getByText('DUDA: nombre poco legible').waitFor();
+  await p.getByRole('button', { name: /^Importar 4 guardias/ }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Importar' }).click();
+  await p.getByRole('heading', { name: 'Cuadrante importado' }).waitFor();
+  await p.context().close();
+});
+
 test('sin errores de consola ni violaciones de CSP', () => {
   assert.deepEqual(erroresConsola.filter((e) => !/Failed to load resource: the server responded with a status of 40[14]/.test(e)), []);
 });
