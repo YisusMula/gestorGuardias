@@ -178,6 +178,7 @@ export function leerJson(texto, contexto) {
       ref,
       fecha: interpretarFecha(texto(g.fecha), contexto),
       fechaTexto: texto(g.fecha),
+      dependeMes: !interpretarFecha(texto(g.fecha), null),
       etiqueta: persona,
       colegiado: texto(g.colegiado),
       email: texto(g.email),

@@ -239,7 +239,7 @@ export async function render(cont, ctx) {
         ` de ${new Set(efectivas.map((f) => f.userId)).size} personas`,
         fechas.length ? ` entre el ${fechaLarga(fechas[0], false)} y el ${fechaLarga(fechas[fechas.length - 1], false)}` : '',
         est.tipo === 'pdf' && formatos.length ? `. Formato detectado: ${formatos.join(', ')}.` : '.'),
-      sinIdentificar.length ? h('p', { class: 'aviso-regla', text: `Hay ${sinIdentificar.length} nombre(s) del archivo sin identificar: asígnalos abajo o se ignorarán.` }) : null,
+      sinIdentificar.length ? h('p', { class: 'aviso-regla', text: `Hay ${sinIdentificar.length} nombre(s) del archivo sin identificar: asígnalos abajo o se ignorarán (y, si sustituyes, perderían sus guardias de esas fechas).` }) : null,
       sinFecha ? h('p', { class: 'aviso-regla', text: `${sinFecha} entrada(s) sin fecha reconocible se ignorarán.` }) : null,
       conError ? h('p', { class: 'aviso-regla', text: `${conError} elemento(s) del JSON no tienen el formato esperado y se ignorarán.` }) : null,
       dudas ? h('p', { class: 'aviso-regla', text: `La IA ha marcado ${dudas} entrada(s) con DUDA: revísalas en la comprobación.` }) : null,
@@ -296,12 +296,17 @@ export async function render(cont, ctx) {
     const chkAutorizar = h('input', { type: 'checkbox', id: 'opt-autorizar', checked: !!est.autorizar });
     const motivo = h('input', { type: 'text', maxlength: 200, value: est.motivo || '', placeholder: 'Ej.: Cuadrante aprobado por la Dirección de AP el 15/11', id: 'opt-motivo' });
     const leerOpciones = () => {
-      est.sustituir = chkSustituir.checked; est.desde = desde.value; est.hasta = hasta.value;
-      est.catsSustituir = casCats.filter((x) => x.cb.checked).map((x) => x.c);
+      est.sustituir = chkSustituir.checked;
+      est.rango = { desde: desde.value, hasta: hasta.value, categorias: casCats.filter((x) => x.cb.checked).map((x) => x.c) };
       est.notificar = chkNotificar.checked; est.autorizar = chkAutorizar.checked; est.motivo = motivo.value;
       invalidar();
     };
     [chkSustituir, desde, hasta, chkNotificar, chkAutorizar, motivo, ...casCats.map((x) => x.cb)].forEach((el) => el.addEventListener('change', leerOpciones));
+    // Solo lo que se toca a mano se conserva al repintar. Lo demás sigue al archivo: con un rango antiguo
+    // (p. ej. al corregir el mes) se sustituirían guardias de otras fechas.
+    desde.addEventListener('change', () => { est.desde = desde.value; });
+    hasta.addEventListener('change', () => { est.hasta = hasta.value; });
+    casCats.forEach((x) => x.cb.addEventListener('change', () => { est.catsSustituir = est.rango.categorias; })); // leerOpciones ya ha actualizado el rango
     leerOpciones();
 
     const opcionesForm = h('div', { class: 'tarjeta formulario' },
@@ -317,7 +322,7 @@ export async function render(cont, ctx) {
 
     zonaRevision.replaceChildren(
       h('section', { class: 'seccion' }, h('h2', { text: '2. Revisa lo detectado' }), resumen,
-        est.tipo === 'pdf' || est.crudas.some((f) => !f.fecha && f.fechaTexto) ? bloqueMes : null,
+        est.tipo === 'pdf' || est.crudas.some((f) => f.dependeMes) ? bloqueMes : null,
         bloqueMarcas,
         listaGrupos.length ? h('div', {}, h('h3', { text: 'Personas del archivo' }), tablaPersonas) : null),
       h('section', { class: 'seccion' }, h('h2', { text: '3. Opciones' }), opcionesForm,
@@ -334,8 +339,8 @@ export async function render(cont, ctx) {
       notificar: !!est.notificar
     };
     if (est.sustituir) {
-      if (!est.desde || !est.hasta || !est.catsSustituir.length) throw new Error('Indica el rango de fechas y las categorías que se sustituyen.');
-      datosPeticion.sustituir = { desde: est.desde, hasta: est.hasta, categorias: est.catsSustituir };
+      if (!est.rango.desde || !est.rango.hasta || !est.rango.categorias.length) throw new Error('Indica el rango de fechas y las categorías que se sustituyen.');
+      datosPeticion.sustituir = est.rango;
     }
     if (est.autorizar) {
       if (modo === 'aplicar' && !est.motivo.trim()) throw new Error('Indica el motivo de la autorización excepcional.');
@@ -426,7 +431,9 @@ export async function render(cont, ctx) {
       s.errores ? h('p', { class: 'texto-suave pequeno', text: 'Las guardias no válidas no se importarán: incumplen el reglamento (descansos, límites de horas, exenciones, tipo de día…) o tienen datos erróneos. Corrige el origen (por ejemplo, registra una ampliación de horas o un festivo) y vuelve a comprobar.' }) : null,
       s.avisos ? h('p', { class: 'texto-suave pequeno', text: 'Las que requieren autorización solo se importan si marcas la autorización excepcional e indicas el motivo, y vuelves a comprobar.' }) : null,
       eliminar,
-      h('div', { class: 'barra-herramientas' }, filtro),
+      h('div', { class: 'barra-herramientas' }, filtro, est.excluidas.size
+        ? h('button', { type: 'button', class: 'boton boton-secundario', on: { click: (e) => { est.excluidas.clear(); conCarga(e.currentTarget, simular); } } }, `Volver a incluir las ${est.excluidas.size} desmarcadas`)
+        : null),
       h('div', { class: 'tabla-envoltura' }, h('table', { class: 'tabla tabla-compacta tabla-importacion' },
         h('thead', {}, h('tr', {}, ['', 'Fecha', 'Profesional', 'Tipo', 'Origen', 'Resultado'].map((t) => h('th', { scope: 'col', text: t })))),
         cuerpoTabla)),

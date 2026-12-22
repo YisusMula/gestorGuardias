@@ -36,6 +36,7 @@ export const estado = {
 
 let destruirVistaActual = null;
 let ultimaRuta = null;
+let turno = 0; // identifica el último pintado: descarta vistas que terminan de cargar tras cambiar de apartado
 
 export function navegar(ruta) {
   if (location.hash === '#' + ruta) renderizar();
@@ -58,12 +59,13 @@ export async function cargarDatosComunes() {
   } catch { /* se reintentará */ }
 }
 
-export async function actualizarPendientes() {
+/** Recalcula la insignia de «Permutas». Una vista que ya tenga las listas puede pasarlas para no volver a pedirlas. */
+export async function actualizarPendientes(listas) {
   if (!estado.usuario) return;
   try {
-    const cambios = await llamar('cambios.listar');
+    const cambios = listas ? listas.cambios : await llamar('cambios.listar');
     const yo = estado.usuario.id;
-    const incidencias = esAdmin() ? await llamar('incidencias.listar') : [];
+    const incidencias = !esAdmin() ? [] : listas ? listas.incidencias : await llamar('incidencias.listar');
     estado.pendientes = cambios.filter((c) =>
       (c.estado === 'pendiente_companero' && c.destinatario.id === yo) ||
       (c.estado === 'pendiente_admin' && esAdmin() && c.solicitante.id !== yo && c.destinatario.id !== yo)).length +
@@ -147,6 +149,7 @@ async function renderizar() {
   if (def.roles && !def.roles.includes(estado.usuario.rol)) return navegar('/calendario');
 
   if (destruirVistaActual) { try { destruirVistaActual(); } catch { /* nada */ } destruirVistaActual = null; }
+  const miTurno = ++turno;
   vaciar(raiz);
   document.title = (def.titulo ? def.titulo + ' · ' : '') + estado.centro;
 
@@ -154,15 +157,21 @@ async function renderizar() {
   if (def.publica) {
     const cont = h('div', { class: 'pantalla-acceso' });
     raiz.append(cont);
-    destruirVistaActual = await def.vista(cont, ctx) || null;
+    await montar(def, cont, ctx, miTurno);
   } else {
     const { nodo, principal } = estructura(def.padre || ruta);
     raiz.append(nodo);
     if (ultimaRuta !== null && ultimaRuta !== ruta) principal.focus({ preventScroll: true });
-    destruirVistaActual = await def.vista(principal, ctx) || null;
-    actualizarPendientes();
+    ultimaRuta = ruta;
+    await montar(def, principal, ctx, miTurno);
+    if (miTurno === turno && ruta !== '/cambios') actualizarPendientes(); // esa vista ya los calcula
   }
-  ultimaRuta = ruta;
+}
+
+async function montar(def, contenedor, ctx, miTurno) {
+  const destruir = await def.vista(contenedor, ctx) || null;
+  if (miTurno === turno) destruirVistaActual = destruir;
+  else if (destruir) destruir();
 }
 
 async function arrancar() {

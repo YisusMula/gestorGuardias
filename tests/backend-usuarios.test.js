@@ -16,7 +16,7 @@ describe('usuarios: alta', () => {
     const env = crear();
     env.correos.length = 0;
     const u = env.ok(ADM, 'usuarios.crear', alta({ colegiado: '1234-ab' }));
-    assert.deepEqual(Object.keys(u).sort(), ['activo', 'apellidos', 'categoria', 'centro', 'colegiado', 'email', 'id', 'nombre', 'pendienteActivar', 'rol', 'tipoPersonal', 'ultimoAcceso']);
+    assert.deepEqual(Object.keys(u).sort(), ['activo', 'apellidos', 'categoria', 'centro', 'colegiado', 'correoEnviado', 'email', 'id', 'nombre', 'pendienteActivar', 'rol', 'tipoPersonal', 'ultimoAcceso']);
     assert.equal(u.rol, 'usuario');
     assert.equal(u.colegiado, '1234AB');
     assert.equal(u.pendienteActivar, true);

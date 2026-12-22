@@ -79,8 +79,10 @@ function accionUsuariosCrear_(ctx, datos) {
   tabla_('Usuarios').insertar(u);
   auditar_(ctx.usuario.id, 'usuario_creado', { id: u.id, email: u.email, rol: u.rol, categoria: u.categoria });
   var creado = tabla_('Usuarios').buscar('id', u.id);
-  enviarInvitacion_(creado);
-  return usuarioParaAdmin_(creado);
+  var invitacion = enviarInvitacion_(creado);
+  var resultado = usuarioParaAdmin_(creado);
+  resultado.correoEnviado = invitacion.enviado;
+  return resultado;
 }
 
 function accionUsuariosActualizar_(ctx, datos) {
@@ -123,7 +125,9 @@ function accionUsuariosReenviarInvitacion_(ctx, datos) {
   if (!u) throw errorApp_('NO_ENCONTRADO', 'Persona no encontrada.');
   if (ctx.usuario.rol !== 'sa' && u.rol !== 'usuario') throw errorApp_('PERMISO', 'No puedes gestionar cuentas de administración.');
   if (u.activo !== '1') throw errorApp_('DATOS', 'La cuenta está desactivada.');
-  enviarInvitacion_(u);
+  if (!enviarInvitacion_(u).enviado) {
+    throw errorApp_('CORREO', 'No se ha podido enviar el correo a ' + u.email + '. Puede haberse agotado la cuota diaria de Google: inténtalo mañana.');
+  }
   auditar_(ctx.usuario.id, 'invitacion_reenviada', { id: u.id });
   return { mensaje: 'Se ha enviado un correo a ' + u.email + ' para que elija su contraseña.' };
 }

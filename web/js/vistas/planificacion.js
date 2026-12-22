@@ -99,7 +99,12 @@ export async function render(cont, ctx) {
       publicarlo ? `Se notificará a todo el personal por correo. Desde ese momento los cambios solo podrán hacerse mediante permuta.` : 'Las guardias del periodo volverán a mostrarse como provisionales y no se podrán permutar.',
       publicarlo ? 'Publicar' : 'Volver a borrador');
     if (!ok) return;
-    try { await llamar('periodos.publicar', { id: p.id, publicar: publicarlo }); aviso(publicarlo ? 'Cuadrante publicado y notificado.' : 'Periodo en borrador.'); recargarDatos(); } catch (e) { aviso(e.message, 'error'); }
+    try {
+      const r = await llamar('periodos.publicar', { id: p.id, publicar: publicarlo });
+      if (publicarlo && !r.correoEnviado) aviso('Cuadrante publicado, pero no se ha podido avisar a todo el personal por correo.', 'error');
+      else aviso(publicarlo ? 'Cuadrante publicado y notificado.' : 'Periodo en borrador.');
+      recargarDatos();
+    } catch (e) { aviso(e.message, 'error'); }
   }
 
   function generar(p) {

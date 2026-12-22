@@ -4,7 +4,7 @@
  */
 
 var APP = {
-  VERSION: '1.0.0',
+  VERSION: '1.2.1',
   ZONA_HORARIA: 'Europe/Madrid',
 
   // Sesiones
@@ -25,6 +25,9 @@ var APP = {
   MAX_CUERPO_BYTES: 20000,
   MAX_CUERPO_IMPORTACION_BYTES: 400000,
   MAX_FILAS_IMPORTACION: 3000,
+
+  // Destinatarios en copia oculta por mensaje
+  MAX_COPIA_OCULTA: 40,
   MAX_RANGO_DIAS: 400,
   MAX_NOTAS: 500,
 

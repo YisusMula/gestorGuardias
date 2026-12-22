@@ -44,7 +44,7 @@ export async function render(cont, ctx) {
       zona.replaceChildren(h('p', { class: 'error-formulario', text: e.message }));
       return;
     }
-    ctx.actualizarPendientes();
+    ctx.actualizarPendientes({ cambios, incidencias });
     const paraMi = cambios.filter((c) => c.estado === 'pendiente_companero' && c.destinatario.id === yo.id);
     const paraAprobar = admin ? cambios.filter((c) => c.estado === 'pendiente_admin') : [];
     const mios = cambios.filter((c) => c.solicitante.id === yo.id && (c.estado === 'pendiente_companero' || c.estado === 'pendiente_admin'));
@@ -56,7 +56,7 @@ export async function render(cont, ctx) {
     zona.replaceChildren(...[
       admin ? seccion('Incidencias por cubrir', incAbiertas, 'No hay incidencias pendientes de cobertura.', (i) => tarjetaIncidencia(i, [
         { texto: 'Cerrar sin sustituto', clase: 'boton boton-secundario', fn: () => cerrarIncidencia(i) },
-        { texto: 'Buscar sustituto', clase: 'boton', fn: () => abrirSustitucion(ctx, i.guardia, i, cargar) }])) : null,
+        i.guardia && { texto: 'Buscar sustituto', clase: 'boton', fn: () => abrirSustitucion(ctx, i.guardia, i, cargar) }].filter(Boolean))) : null,
       !admin && incAbiertas.length ? seccion('Mis incidencias comunicadas', incAbiertas, '', (i) => tarjetaIncidencia(i, null)) : null,
       seccion('Esperan tu respuesta', paraMi, 'No tienes propuestas pendientes de responder.', (c) => tarjetaCambio(c, yo, [
         { texto: 'Rechazar', clase: 'boton boton-secundario', fn: () => responder(c, false) },

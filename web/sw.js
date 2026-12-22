@@ -1,6 +1,6 @@
 // Service worker: guarda la "carcasa" de la aplicación para abrirla sin conexión.
 // Nunca guarda respuestas de la API (datos personales): esas se gestionan en js/api.js.
-const VERSION = 'gg-v1.2.0';
+const VERSION = 'gg-v1.2.1';
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/api.js', './js/ui.js', './js/crypto.js', './js/config.js',

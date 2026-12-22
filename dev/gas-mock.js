@@ -142,7 +142,7 @@ function crearEntorno(opciones = {}) {
       })
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    MailApp: { sendEmail: (m) => { if (opciones.correoFalla) throw new Error('cuota'); correos.push(m); } },
+    MailApp: { sendEmail: (m) => { if (opciones.correoFalla) throw new Error('cuota'); correos.push({ ...m }); } },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (s) => ({ contenido: s, setMimeType() { return this; }, getContent() { return this.contenido; } })

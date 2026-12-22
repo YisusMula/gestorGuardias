@@ -362,17 +362,20 @@ function accionPeriodosPublicar_(ctx, datos) {
   p.publicadoPor = publicar ? ctx.usuario.id : '';
   t.actualizar(p);
   auditar_(ctx.usuario.id, publicar ? 'periodo_publicado' : 'periodo_despublicado', { id: p.id, nombre: p.nombre });
+  var correoEnviado = true;
   if (publicar) {
     var destinatarios = tabla_('Usuarios').filtrar(function (u) { return u.activo === '1' && u.passHash; }).map(function (u) { return u.email; });
     if (destinatarios.length) {
-      enviarCorreo_(ctx.usuario.email, 'Cuadrante definitivo publicado: ' + p.nombre,
+      correoEnviado = enviarCorreo_(ctx.usuario.email, 'Cuadrante definitivo publicado: ' + p.nombre,
         '<p>Se ha publicado el cuadrante definitivo de guardias <b>' + escHtml_(p.nombre) + '</b> (' +
         escHtml_(formatoLegible_(p.desde + 'T00:00').substring(0, 10)) + ' – ' + escHtml_(formatoLegible_(p.hasta + 'T00:00').substring(0, 10)) + ').</p>' +
         '<p>Desde ahora los cambios solo pueden hacerse mediante permuta entre profesionales, con aprobación de la supervisión.</p>' +
         botonCorreo_(urlWeb_('#/calendario'), 'Ver mis guardias'), destinatarios);
     }
   }
-  return periodoParaCliente_(p);
+  var resultado = periodoParaCliente_(p);
+  resultado.correoEnviado = correoEnviado;
+  return resultado;
 }
 
 function accionPeriodosEliminar_(ctx, datos) {
@@ -398,8 +401,7 @@ function accionPeriodosAutocompletar_(ctx, datos) {
   cats.forEach(function (c) { if (validas.indexOf(c) < 0) throw errorApp_('DATOS', 'Categoría no válida.'); });
 
   var rc = contextoReglas_();
-  var tg = tabla_('Guardias');
-  var creadas = 0, sinCubrir = [];
+  var nuevas = [], sinCubrir = [];
   var ahora = new Date().toISOString();
   for (var f = p.desde; f <= p.hasta; f = sumarDias_(f, 1)) {
     cats.forEach(function (cat) {
@@ -418,13 +420,13 @@ function accionPeriodosAutocompletar_(ctx, datos) {
       if (!mejor) { sinCubrir.push(f + ' ' + cat); return; }
       var nueva = { id: Utilities.getUuid(), userId: mejor.id, fecha: f, tipoId: tipo.id, inicio: hor.inicio, fin: hor.fin,
         notas: '', creadoPor: ctx.usuario.id, creado: ahora, actualizado: ahora, excepcion: '' };
-      tg.insertar(nueva);
+      nuevas.push(nueva);
       (rc.porUsuario[mejor.id] = rc.porUsuario[mejor.id] || []).push(nueva);
-      creadas++;
     });
   }
-  auditar_(ctx.usuario.id, 'periodo_autocompletado', { id: p.id, creadas: creadas, sinCubrir: sinCubrir.length });
-  return { creadas: creadas, sinCubrir: sinCubrir.slice(0, 100), totalSinCubrir: sinCubrir.length };
+  tabla_('Guardias').insertarVarios(nuevas);
+  auditar_(ctx.usuario.id, 'periodo_autocompletado', { id: p.id, creadas: nuevas.length, sinCubrir: sinCubrir.length });
+  return { creadas: nuevas.length, sinCubrir: sinCubrir.slice(0, 100), totalSinCubrir: sinCubrir.length };
 }
 
 // ===================== candidatos (equidad, Cap. III y VIII) =====================
@@ -547,6 +549,20 @@ function accionIncidenciasResolver_(ctx, datos) {
       botonCorreo_(urlWeb_('#/calendario'), 'Ver mis guardias'));
   }
   return incidenciaParaCliente_(inc, indices_(), mapaGuardias_());
+}
+
+/** Cierra las incidencias abiertas de unas guardias ({id: true}) que se han reasignado o eliminado por otra vía. */
+function cerrarIncidencias_(ids, actorId, estado, comentario, sustitutoId) {
+  var t = tabla_('Incidencias');
+  t.filtrar(function (i) { return i.estado === 'abierta' && ids[i.guardiaId]; }).forEach(function (i) {
+    i.estado = estado;
+    i.comentario = comentario;
+    i.sustitutoId = sustitutoId || '';
+    i.resueltoPor = actorId;
+    i.resueltoEn = new Date().toISOString();
+    t.actualizar(i);
+    auditar_(actorId, 'incidencia_resuelta', { id: i.id, estado: estado, sustitutoId: i.sustitutoId });
+  });
 }
 
 // ===================== cómputo horario y libranzas (Cap. III y IV) =====================

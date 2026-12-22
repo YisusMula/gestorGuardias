@@ -1,6 +1,6 @@
 {
   "name": "gestor-guardias",
-  "version": "1.0.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Gestor de guardias para centros de salud (PWA + Google Apps Script + Google Sheets)",
   "scripts": {

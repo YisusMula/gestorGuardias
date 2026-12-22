@@ -14,10 +14,6 @@ function horario_(fecha, tipo) {
   return { inicio: inicio, fin: sumarHoras_(inicio, Number(tipo.duracionHoras)) };
 }
 
-function solapan_(a, b) {
-  return a.inicio < b.fin && b.inicio < a.fin;
-}
-
 function indices_() {
   var usuarios = {}, tipos = {};
   tabla_('Usuarios').todas().forEach(function (u) { usuarios[u.id] = u; });
@@ -121,6 +117,11 @@ function accionGuardiasActualizar_(ctx, datos) {
   g.notas = v.notas; g.actualizado = new Date().toISOString();
   t.actualizar(g);
   if (cambiaAsignacion) anularCambiosDeGuardia_(g.id, ctx.usuario.id);
+  if (antes.userId !== g.userId) {
+    var reasignada = {};
+    reasignada[g.id] = true;
+    cerrarIncidencias_(reasignada, ctx.usuario.id, 'cubierta', '', g.userId);
+  }
   auditar_(ctx.usuario.id, 'guardia_actualizada', { id: g.id, antes: antes, despues: { userId: g.userId, fecha: g.fecha, tipoId: g.tipoId } });
   return guardiaParaCliente_(g, indices_(), guardiasConCambioPendiente_());
 }
@@ -130,6 +131,9 @@ function accionGuardiasEliminar_(ctx, datos) {
   var g = t.buscar('id', id_(datos && datos.id));
   if (!g) throw errorApp_('NO_ENCONTRADO', 'Guardia no encontrada.');
   anularCambiosDeGuardia_(g.id, ctx.usuario.id);
+  var eliminada = {};
+  eliminada[g.id] = true;
+  cerrarIncidencias_(eliminada, ctx.usuario.id, 'anulada', 'La guardia se eliminó.');
   t.eliminar(tabla_('Guardias').buscar('id', g.id));
   auditar_(ctx.usuario.id, 'guardia_eliminada', { id: g.id, userId: g.userId, fecha: g.fecha, tipoId: g.tipoId });
   return { ok: true };
@@ -156,7 +160,6 @@ function accionTiposGuardar_(ctx, datos) {
   var validas = categorias_();
   cats.forEach(function (c) { if (validas.indexOf(c) < 0) throw errorApp_('DATOS', 'Categoría no válida.'); });
   var activo = datos.activo === undefined ? true : booleano_(datos.activo);
-  var dias = datos.dias === 'laborable' || datos.dias === 'festivo' ? datos.dias : 'todos';
 
   var tipo;
   if (datos.id) {
@@ -170,7 +173,10 @@ function accionTiposGuardar_(ctx, datos) {
     tipo = { id: Utilities.getUuid() };
   }
   tipo.nombre = nombre; tipo.horaInicio = horaInicio; tipo.duracionHoras = String(duracion);
-  tipo.color = color.toLowerCase(); tipo.categorias = cats.join('|'); tipo.activo = activo ? '1' : '0'; tipo.dias = dias;
+  tipo.color = color.toLowerCase(); tipo.categorias = cats.join('|'); tipo.activo = activo ? '1' : '0';
+  // Si no se indica, se conserva: perderlo dejaría de aplicar el horario del Cap. II
+  if (datos.dias !== undefined || !tipo.dias) tipo.dias = datos.dias;
+  tipo.dias = diasTipo_(tipo);
   if (tipo._fila) t.actualizar(tipo); else t.insertar(tipo);
   auditar_(ctx.usuario.id, datos.id ? 'tipo_actualizado' : 'tipo_creado', { id: tipo.id, nombre: tipo.nombre });
   return tipoParaCliente_(tipo);

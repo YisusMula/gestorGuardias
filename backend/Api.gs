@@ -6,67 +6,67 @@
 /** Se construye bajo demanda: en Apps Script los archivos se cargan en orden y las funciones de otros archivos aún no existen al cargar éste. */
 function rutas_() {
   return {
-  'config.publica': { acceso: 'publico', fn: function () {
-    return { nombreCentro: config_('NOMBRE_CENTRO', 'Centro de salud'), version: APP.VERSION };
-  } },
-  'auth.login': { acceso: 'publico', fn: function (ctx, d) { return accionLogin_(d); } },
-  'auth.solicitarRecuperacion': { acceso: 'publico', fn: function (ctx, d) { return accionSolicitarRecuperacion_(d); } },
-  'auth.restablecer': { acceso: 'publico', fn: function (ctx, d) { return accionRestablecer_(d); } },
+    'config.publica': { acceso: 'publico', fn: function () {
+      return { nombreCentro: config_('NOMBRE_CENTRO', 'Centro de salud'), version: APP.VERSION };
+    } },
+    'auth.login': { acceso: 'publico', fn: function (ctx, d) { return accionLogin_(d); } },
+    'auth.solicitarRecuperacion': { acceso: 'publico', fn: function (ctx, d) { return accionSolicitarRecuperacion_(d); } },
+    'auth.restablecer': { acceso: 'publico', fn: function (ctx, d) { return accionRestablecer_(d); } },
 
-  'auth.logout': { acceso: 'usuario', fn: accionLogout_ },
-  'auth.yo': { acceso: 'usuario', fn: accionYo_ },
-  'auth.cambiarPassword': { acceso: 'usuario', fn: accionCambiarPassword_ },
-  'config.datos': { acceso: 'usuario', fn: function () {
-    var R = reglas_();
-    return {
-      categorias: categorias_(), centros: centros_(), tipos: accionTiposListar_(), festivos: accionFestivosListar_(),
-      periodos: accionPeriodosListar_(), tiposPersonal: APP.TIPOS_PERSONAL, causasIncidencia: APP.CAUSAS_INCIDENCIA,
-      reglas: { permitirCesiones: R.permitirCesiones, permutaMismaDuracion: R.permutaMismaDuracion, descansoHoras: R.descansoHoras,
-        limiteEap: R.limiteEap, limiteEapAmpliado: R.limiteEapAmpliado, limiteAcAnual: R.limiteAcAnual, acMinMes: R.acMinMes, acMaxMes: R.acMaxMes,
-        guardiasTrimestreLibranza: R.guardiasTrimestreLibranza, festivosLibranzaAnual: R.festivosLibranzaAnual }
-    };
-  } },
+    'auth.logout': { acceso: 'usuario', fn: accionLogout_ },
+    'auth.yo': { acceso: 'usuario', fn: accionYo_ },
+    'auth.cambiarPassword': { acceso: 'usuario', fn: accionCambiarPassword_ },
+    'config.datos': { acceso: 'usuario', fn: function () {
+      var R = reglas_();
+      return {
+        categorias: categorias_(), centros: centros_(), tipos: accionTiposListar_(), festivos: accionFestivosListar_(),
+        periodos: accionPeriodosListar_(), tiposPersonal: APP.TIPOS_PERSONAL, causasIncidencia: APP.CAUSAS_INCIDENCIA,
+        reglas: { permitirCesiones: R.permitirCesiones, permutaMismaDuracion: R.permutaMismaDuracion, descansoHoras: R.descansoHoras,
+          limiteEap: R.limiteEap, limiteEapAmpliado: R.limiteEapAmpliado, limiteAcAnual: R.limiteAcAnual, acMinMes: R.acMinMes, acMaxMes: R.acMaxMes,
+          guardiasTrimestreLibranza: R.guardiasTrimestreLibranza, festivosLibranzaAnual: R.festivosLibranzaAnual }
+      };
+    } },
 
-  'guardias.listar': { acceso: 'usuario', fn: accionGuardiasListar_ },
-  'guardias.crear': { acceso: 'admin', fn: accionGuardiasCrear_ },
-  'guardias.actualizar': { acceso: 'admin', fn: accionGuardiasActualizar_ },
-  'guardias.eliminar': { acceso: 'admin', fn: accionGuardiasEliminar_ },
-  'guardias.candidatos': { acceso: 'admin', fn: accionGuardiasCandidatos_ },
-  'guardias.importar': { acceso: 'admin', fn: accionGuardiasImportar_ },
+    'guardias.listar': { acceso: 'usuario', fn: accionGuardiasListar_ },
+    'guardias.crear': { acceso: 'admin', fn: accionGuardiasCrear_ },
+    'guardias.actualizar': { acceso: 'admin', fn: accionGuardiasActualizar_ },
+    'guardias.eliminar': { acceso: 'admin', fn: accionGuardiasEliminar_ },
+    'guardias.candidatos': { acceso: 'admin', fn: accionGuardiasCandidatos_ },
+    'guardias.importar': { acceso: 'admin', fn: accionGuardiasImportar_ },
 
-  'incidencias.listar': { acceso: 'usuario', fn: accionIncidenciasListar_ },
-  'incidencias.crear': { acceso: 'usuario', fn: accionIncidenciasCrear_ },
-  'incidencias.resolver': { acceso: 'admin', fn: accionIncidenciasResolver_ },
+    'incidencias.listar': { acceso: 'usuario', fn: accionIncidenciasListar_ },
+    'incidencias.crear': { acceso: 'usuario', fn: accionIncidenciasCrear_ },
+    'incidencias.resolver': { acceso: 'admin', fn: accionIncidenciasResolver_ },
 
-  'computo.resumen': { acceso: 'usuario', fn: accionComputo_ },
+    'computo.resumen': { acceso: 'usuario', fn: accionComputo_ },
 
-  'festivos.guardar': { acceso: 'admin', fn: accionFestivosGuardar_ },
-  'festivos.eliminar': { acceso: 'admin', fn: accionFestivosEliminar_ },
-  'festivos.nacionales': { acceso: 'admin', fn: accionFestivosNacionales_ },
-  'limites.listar': { acceso: 'admin', fn: accionLimitesListar_ },
-  'limites.guardar': { acceso: 'admin', fn: accionLimitesGuardar_ },
-  'periodos.guardar': { acceso: 'admin', fn: accionPeriodosGuardar_ },
-  'periodos.publicar': { acceso: 'admin', fn: accionPeriodosPublicar_ },
-  'periodos.eliminar': { acceso: 'admin', fn: accionPeriodosEliminar_ },
-  'periodos.autocompletar': { acceso: 'admin', fn: accionPeriodosAutocompletar_ },
+    'festivos.guardar': { acceso: 'admin', fn: accionFestivosGuardar_ },
+    'festivos.eliminar': { acceso: 'admin', fn: accionFestivosEliminar_ },
+    'festivos.nacionales': { acceso: 'admin', fn: accionFestivosNacionales_ },
+    'limites.listar': { acceso: 'admin', fn: accionLimitesListar_ },
+    'limites.guardar': { acceso: 'admin', fn: accionLimitesGuardar_ },
+    'periodos.guardar': { acceso: 'admin', fn: accionPeriodosGuardar_ },
+    'periodos.publicar': { acceso: 'admin', fn: accionPeriodosPublicar_ },
+    'periodos.eliminar': { acceso: 'admin', fn: accionPeriodosEliminar_ },
+    'periodos.autocompletar': { acceso: 'admin', fn: accionPeriodosAutocompletar_ },
 
-  'companeros.listar': { acceso: 'usuario', fn: accionCompanerosListar_ },
-  'companeros.guardias': { acceso: 'usuario', fn: accionCompanerosGuardias_ },
+    'companeros.listar': { acceso: 'usuario', fn: accionCompanerosListar_ },
+    'companeros.guardias': { acceso: 'usuario', fn: accionCompanerosGuardias_ },
 
-  'cambios.listar': { acceso: 'usuario', fn: accionCambiosListar_ },
-  'cambios.crear': { acceso: 'usuario', fn: accionCambiosCrear_ },
-  'cambios.responder': { acceso: 'usuario', fn: accionCambiosResponder_ },
-  'cambios.cancelar': { acceso: 'usuario', fn: accionCambiosCancelar_ },
-  'cambios.resolver': { acceso: 'admin', fn: accionCambiosResolver_ },
+    'cambios.listar': { acceso: 'usuario', fn: accionCambiosListar_ },
+    'cambios.crear': { acceso: 'usuario', fn: accionCambiosCrear_ },
+    'cambios.responder': { acceso: 'usuario', fn: accionCambiosResponder_ },
+    'cambios.cancelar': { acceso: 'usuario', fn: accionCambiosCancelar_ },
+    'cambios.resolver': { acceso: 'admin', fn: accionCambiosResolver_ },
 
-  'usuarios.listar': { acceso: 'admin', fn: accionUsuariosListar_ },
-  'usuarios.crear': { acceso: 'admin', fn: accionUsuariosCrear_ },
-  'usuarios.actualizar': { acceso: 'admin', fn: accionUsuariosActualizar_ },
-  'usuarios.reenviarInvitacion': { acceso: 'admin', fn: accionUsuariosReenviarInvitacion_ },
+    'usuarios.listar': { acceso: 'admin', fn: accionUsuariosListar_ },
+    'usuarios.crear': { acceso: 'admin', fn: accionUsuariosCrear_ },
+    'usuarios.actualizar': { acceso: 'admin', fn: accionUsuariosActualizar_ },
+    'usuarios.reenviarInvitacion': { acceso: 'admin', fn: accionUsuariosReenviarInvitacion_ },
 
-  'tipos.guardar': { acceso: 'sa', fn: accionTiposGuardar_ },
-  'tipos.eliminar': { acceso: 'sa', fn: accionTiposEliminar_ },
-  'auditoria.listar': { acceso: 'sa', fn: accionAuditoriaListar_ }
+    'tipos.guardar': { acceso: 'sa', fn: accionTiposGuardar_ },
+    'tipos.eliminar': { acceso: 'sa', fn: accionTiposEliminar_ },
+    'auditoria.listar': { acceso: 'sa', fn: accionAuditoriaListar_ }
   };
 }
 
@@ -108,7 +108,7 @@ function procesarPeticion_(cuerpo) {
 
     if (ruta.acceso === 'publico' && peticion.accion !== 'config.publica') {
       // Frena inundaciones anónimas antes de ocupar el bloqueo global
-      if (incrementar_('publicas', 60) > 120) throw errorApp_('OCUPADO', 'Demasiadas peticiones. Inténtalo de nuevo en un minuto.');
+      if (incrementarVentana_('publicas', 60) > 120) throw errorApp_('OCUPADO', 'Demasiadas peticiones. Inténtalo de nuevo en un minuto.');
     }
     lock = LockService.getScriptLock();
     if (!lock.tryLock(25000)) throw errorApp_('OCUPADO', 'El servidor está ocupado. Inténtalo de nuevo en unos segundos.');

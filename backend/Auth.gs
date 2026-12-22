@@ -96,9 +96,26 @@ function contador_(clave) {
   return v ? parseInt(v, 10) || 0 : 0;
 }
 
+/** Suma 1 y reinicia el plazo: el bloqueo dura desde el último intento (inicio de sesión). */
 function incrementar_(clave, segundos) {
   var n = contador_(clave) + 1;
   CacheService.getScriptCache().put(clave, String(n), segundos);
+  return n;
+}
+
+/**
+ * Suma 1 dentro de una ventana fija que empieza en el primer uso (límites de «n por minuto» o «n por hora»).
+ * No renueva el plazo: si lo hiciera, un goteo lento de peticiones acabaría bloqueando para siempre.
+ */
+function incrementarVentana_(clave, segundos) {
+  var cache = CacheService.getScriptCache();
+  var ahora = Date.now();
+  var partes = String(cache.get(clave) || '').split('|');
+  var n = parseInt(partes[0], 10) || 0;
+  var fin = Number(partes[1]) || 0;
+  if (fin <= ahora) { n = 0; fin = ahora + segundos * 1000; }
+  n++;
+  cache.put(clave, n + '|' + fin, Math.max(1, Math.ceil((fin - ahora) / 1000)));
   return n;
 }
 
@@ -185,15 +202,16 @@ function crearEnlace_(usuario, tipo) {
   return base + '#/restablecer?token=' + token + (tipo === 'invitacion' ? '&nuevo=1' : '');
 }
 
+/** Devuelve { enlace, enviado }: el envío puede fallar, p. ej. si se agota la cuota diaria de correos. */
 function enviarInvitacion_(usuario) {
   var enlace = crearEnlace_(usuario, 'invitacion');
-  enviarCorreo_(usuario.email, 'Activa tu cuenta del gestor de guardias',
+  var enviado = enviarCorreo_(usuario.email, 'Activa tu cuenta del gestor de guardias',
     '<p>Hola ' + escHtml_(usuario.nombre) + ',</p>' +
     '<p>Se ha creado tu cuenta en el gestor de guardias de <b>' + escHtml_(config_('NOMBRE_CENTRO', 'tu centro')) + '</b>.</p>' +
     '<p>Para elegir tu contraseña pulsa el siguiente enlace (válido durante 72 horas):</p>' +
     botonCorreo_(enlace, 'Activar mi cuenta') +
     '<p>Podrás entrar con tu correo' + (usuario.colegiado ? ' o con tu número de colegiado' : '') + '.</p>');
-  return enlace;
+  return { enlace: enlace, enviado: enviado };
 }
 
 // ---------- acciones públicas ----------
@@ -218,7 +236,7 @@ function accionLogin_(datos) {
     if (claveUsuario) {
       incrementar_(claveUsuario, APP.BLOQUEO_LOGIN_S);
       // Solo se auditan fallos sobre cuentas existentes y con un tope global (evita vaciar la auditoría con ataques masivos)
-      if (incrementar_('auditfallos', 300) <= 30) auditar_(usuario.id, 'login_fallido', null);
+      if (incrementarVentana_('auditfallos', 300) <= 30) auditar_(usuario.id, 'login_fallido', null);
     }
     throw errorApp_('CREDENCIALES', MSG_CREDENCIALES_);
   }
@@ -246,7 +264,7 @@ function accionSolicitarRecuperacion_(datos) {
   var ident = normalizarIdentificador_(datos && datos.identificador);
   if (!ident) return { mensaje: MSG_RECUPERACION_ };
   var clave = 'recup:' + sha256Hex_(ident);
-  if (incrementar_(clave, 3600) > APP.MAX_RECUPERACIONES_HORA) return { mensaje: MSG_RECUPERACION_ };
+  if (incrementarVentana_(clave, 3600) > APP.MAX_RECUPERACIONES_HORA) return { mensaje: MSG_RECUPERACION_ };
 
   var usuario = buscarUsuarioPorIdentificador_(ident);
   if (usuario && usuario.activo === '1') {

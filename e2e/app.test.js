@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 
-const PUERTO = 8123;
+const PUERTO = Number(process.env.PUERTO_E2E || 8123); // configurable para lanzar varias partes a la vez
 process.env.PORT = String(PUERTO);
 const BASE = `http://localhost:${PUERTO}/`;
 const PW = 'demo-guardias-2026';
@@ -410,6 +410,41 @@ test('importar cuadrante desde JSON de un chat de IA, con un nombre sin identifi
   await p.getByRole('button', { name: /^Importar 4 guardias/ }).click();
   await p.getByRole('dialog').getByRole('button', { name: 'Importar' }).click();
   await p.getByRole('heading', { name: 'Cuadrante importado' }).waitFor();
+  await p.context().close();
+});
+
+test('al corregir el mes, el rango que se sustituye sigue al archivo', async () => {
+  const p = await nuevaPagina();
+  await entrar(p, 'admin@demo.es');
+  await p.goto(BASE + '#/importar');
+  await p.locator('#texto-json').fill(JSON.stringify({ guardias: [
+    { fecha: '3', persona: 'García Pérez, Luis' }, { fecha: '10', persona: 'López Sanz, Marta' }
+  ] }));
+  await p.getByRole('button', { name: 'Leer JSON' }).click();
+  await p.locator('#mes-cuadrante').fill('2027-09');
+  await p.locator('#mes-cuadrante').dispatchEvent('change');
+  await p.locator('#mes-cuadrante').fill('2027-10');
+  await p.locator('#mes-cuadrante').dispatchEvent('change');
+  assert.equal(await p.locator('#opt-desde').inputValue(), '2027-10-03');
+  assert.equal(await p.locator('#opt-hasta').inputValue(), '2027-10-10');
+  // Si la persona fija el rango a mano, se respeta
+  await p.locator('#opt-hasta').fill('2027-10-31');
+  await p.locator('#opt-hasta').dispatchEvent('change');
+  await p.getByLabel('Profesional para «López Sanz, Marta»').selectOption('');
+  assert.equal(await p.locator('#opt-hasta').inputValue(), '2027-10-31');
+  await p.context().close();
+});
+
+test('editar un tipo de guardia en Ajustes conserva los días en que se puede asignar', async () => {
+  const p = await nuevaPagina();
+  await entrar(p, 'sa@demo.es');
+  await p.getByRole('link', { name: 'Ajustes' }).first().click();
+  const tarjeta = p.locator('.tarjeta-tipo', { hasText: 'Laborable 17 h' });
+  await tarjeta.getByRole('button', { name: 'Editar' }).click();
+  assert.equal(await p.getByRole('dialog').getByLabel('Días en que se puede asignar').inputValue(), 'laborable');
+  await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
+  await p.getByText('Tipo guardado.').waitFor();
+  await tarjeta.getByText('Solo días laborables').waitFor();
   await p.context().close();
 });
 

@@ -106,8 +106,12 @@ function enviarCorreo_(destino, asunto, cuerpoHtml, copiaOculta) {
     '<p style="font-size:12px;color:#64748b">' + escHtml_(centro) + ' · Mensaje automático, no respondas a este correo.</p></div>';
   try {
     var msg = { to: destino, subject: '[' + centro + '] ' + asunto, htmlBody: html, name: centro };
-    if (copiaOculta && copiaOculta.length) msg.bcc = copiaOculta.join(',');
-    MailApp.sendEmail(msg);
+    // Google limita los destinatarios por mensaje (50 en cuentas gratuitas): se envía por lotes
+    var ocultos = copiaOculta || [];
+    for (var i = 0; i === 0 || i < ocultos.length; i += APP.MAX_COPIA_OCULTA) {
+      if (ocultos.length) msg.bcc = ocultos.slice(i, i + APP.MAX_COPIA_OCULTA).join(',');
+      MailApp.sendEmail(msg);
+    }
     return true;
   } catch (e) {
     auditar_('', 'correo_fallido', { asunto: asunto, error: String(e && e.message || e).substring(0, 200) });

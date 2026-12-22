@@ -183,7 +183,7 @@ export function selector(opciones, valor, attrs = {}) {
 /** Desactiva un botón mientras dura la promesa. */
 export async function conCarga(boton, fn) {
   if (boton.disabled) return undefined;
-  const texto = boton.textContent;
+  const contenido = [...boton.childNodes]; // conserva el icono
   boton.disabled = true;
   boton.classList.add('cargando');
   try {
@@ -191,7 +191,7 @@ export async function conCarga(boton, fn) {
   } finally {
     boton.disabled = false;
     boton.classList.remove('cargando');
-    boton.textContent = texto;
+    boton.replaceChildren(...contenido);
   }
 }
 
@@ -289,8 +289,6 @@ export async function conAutorizacion(fn) {
     return fn({ autorizarExcepcion: true, motivoExcepcion: motivo });
   }
 }
-
-export const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /** 'festivo' para sábados, domingos y festivos; 'laborable' en otro caso. */
 export function tipoDia(fecha, festivos) {

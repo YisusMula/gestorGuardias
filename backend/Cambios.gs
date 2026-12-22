@@ -61,8 +61,11 @@ function accionCompanerosGuardias_(ctx, datos) {
   var limite = sumarDias_(ahora.substring(0, 10), 365) + 'T00:00';
   var idx = indices_();
   var pendientes = guardiasConCambioPendiente_();
+  var incidencias = incidenciasAbiertas_();
+  var rc = { periodos: tabla_('Periodos').todas() };
   return tabla_('Guardias').filtrar(function (g) {
-    return g.userId === otro.id && g.inicio > ahora && g.inicio < limite && !pendientes[g.id];
+    return g.userId === otro.id && g.inicio > ahora && g.inicio < limite && !pendientes[g.id] &&
+      !incidencias[g.id] && !periodoBorrador_(rc, g.fecha);
   }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })
     .map(function (g) {
       var t = idx.tipos[g.tipoId] || { nombre: '', color: '#94a3b8' };
@@ -136,6 +139,10 @@ function evaluarCambio_(tipo, origen, destino, destinatarioId) {
   }
   if (periodoBorrador_(rc, origen.fecha) || (destino && periodoBorrador_(rc, destino.fecha))) {
     res.errores.push('Las guardias de un cuadrante provisional no se pueden permutar: espera a que se publique el cuadrante definitivo.');
+  }
+  var incidencias = incidenciasAbiertas_();
+  if (incidencias[origen.id] || (destino && incidencias[destino.id])) {
+    res.errores.push('Una de las guardias no está disponible para permutar.'); // sin revelar que hay una incidencia
   }
   if (sol && dest && (tipoPersonal_(sol) === 'residente') !== (tipoPersonal_(dest) === 'residente')) {
     res.errores.push('Un residente (MIR/EIR) solo puede permutar con otro residente.');

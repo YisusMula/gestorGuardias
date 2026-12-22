@@ -18,6 +18,15 @@ function instalar() {
   var libro = SpreadsheetApp.getActiveSpreadsheet();
   reiniciarCachePeticion_();
 
+  // Se comprueba antes de escribir nada, para no guardar en Config los valores de ejemplo
+  var haySa = !!libro.getSheetByName('Usuarios') &&
+    tabla_('Usuarios').filtrar(function (u) { return u.rol === 'sa'; }).length > 0;
+  var email = SETUP.EMAIL_SA.trim().toLowerCase();
+  if (!haySa) {
+    if (email.indexOf('@ejemplo.com') > 0) throw new Error('Rellena SETUP.EMAIL_SA con tu correo antes de ejecutar instalar().');
+    if (SETUP.URL_WEB.indexOf('TU-USUARIO') >= 0) throw new Error('Rellena SETUP.URL_WEB con la dirección de tu web antes de ejecutar instalar().');
+  }
+
   Object.keys(APP.HOJAS).forEach(function (nombre) {
     var h = libro.getSheetByName(nombre) || libro.insertSheet(nombre);
     var cab = APP.HOJAS[nombre];
@@ -33,6 +42,7 @@ function instalar() {
   function fijar(clave, valor) {
     var f = cfg.buscar('clave', clave);
     if (!f) cfg.insertar({ clave: clave, valor: valor });
+    else if (f.valor.indexOf('TU-USUARIO') >= 0) { f.valor = valor; cfg.actualizar(f); } // valor de ejemplo de un intento anterior
   }
   fijar('NOMBRE_CENTRO', SETUP.NOMBRE_CENTRO);
   fijar('URL_WEB', SETUP.URL_WEB);
@@ -56,10 +66,7 @@ function instalar() {
   }
 
   var usuarios = tabla_('Usuarios');
-  var hayAdmin = usuarios.filtrar(function (u) { return u.rol === 'sa'; }).length > 0;
-  if (!hayAdmin) {
-    var email = SETUP.EMAIL_SA.trim().toLowerCase();
-    if (email.indexOf('@ejemplo.com') > 0) throw new Error('Rellena SETUP.EMAIL_SA con tu correo antes de ejecutar instalar().');
+  if (!haySa) {
     var ahora = new Date().toISOString();
     var sa = {
       id: Utilities.getUuid(), email: email, colegiado: '', nombre: SETUP.NOMBRE_SA, apellidos: '',
@@ -67,10 +74,10 @@ function instalar() {
       creado: ahora, actualizado: ahora, ultimoAcceso: '', centro: '', tipoPersonal: 'ninguno'
     };
     usuarios.insertar(sa);
-    var enlace = enviarInvitacion_(usuarios.buscar('id', sa.id));
+    var invitacion = enviarInvitacion_(usuarios.buscar('id', sa.id));
     auditar_('', 'instalacion', { sa: email });
-    Logger.log('Superadministrador creado. Se ha enviado un correo a ' + email + '.');
-    Logger.log('Si no llega, usa este enlace (válido 72 h, NO lo compartas): ' + enlace);
+    Logger.log('Superadministrador creado. ' + (invitacion.enviado ? 'Se ha enviado un correo a ' : 'NO se ha podido enviar el correo a ') + email + '.');
+    Logger.log('Si no llega, usa este enlace (válido 72 h, NO lo compartas): ' + invitacion.enlace);
   } else {
     Logger.log('Instalación revisada. Ya existe un superadministrador.');
   }

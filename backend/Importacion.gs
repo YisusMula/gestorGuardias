@@ -136,7 +136,7 @@ function accionGuardiasImportar_(ctx, datos) {
   if (aEliminar.length) {
     var ids = {};
     aEliminar.forEach(function (g) { ids[g.id] = true; anularCambiosDeGuardia_(g.id, actor); });
-    anularIncidenciasDeGuardias_(ids, actor, 'La guardia se sustituyó al importar el cuadrante.');
+    cerrarIncidencias_(ids, actor, 'anulada', 'La guardia se sustituyó al importar el cuadrante.');
     tg.eliminarVarios(tg.filtrar(function (g) { return ids[g.id]; }));
   }
   var ahora = new Date().toISOString();
@@ -182,16 +182,4 @@ function validarSustitucion_(s) {
     if (typeof c !== 'string' || validas.indexOf(c) < 0) throw errorApp_('DATOS', 'Categoría no válida.');
   });
   return { desde: desde, hasta: hasta, categorias: s.categorias.slice() };
-}
-
-function anularIncidenciasDeGuardias_(ids, actorId, motivo) {
-  var t = tabla_('Incidencias');
-  t.filtrar(function (i) { return i.estado === 'abierta' && ids[i.guardiaId]; }).forEach(function (i) {
-    var fila = t.buscar('id', i.id);
-    fila.estado = 'anulada';
-    fila.comentario = motivo;
-    fila.resueltoPor = actorId;
-    fila.resueltoEn = new Date().toISOString();
-    t.actualizar(fila);
-  });
 }

@@ -111,8 +111,9 @@ export async function render(cont, ctx) {
             await llamar('usuarios.actualizar', { id: u.id, ...datos, activo: activo.checked });
             aviso('Datos guardados.');
           } else {
-            await llamar('usuarios.crear', datos);
-            aviso('Persona dada de alta. Se le ha enviado un correo de invitación.');
+            const r = await llamar('usuarios.crear', datos);
+            if (r.correoEnviado) aviso('Persona dada de alta. Se le ha enviado un correo de invitación.');
+            else aviso('Persona dada de alta, pero no se ha podido enviar el correo. Usa «Reenviar invitación» más tarde.', 'error');
           }
           m.cerrar();
           cargar();
